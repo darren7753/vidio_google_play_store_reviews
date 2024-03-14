@@ -140,6 +140,9 @@ def load_data():
     return pd.DataFrame(list(collection.find(query)))
 
 df = load_data()
+
+st.dataframe(df)
+
 df = df.drop_duplicates()
 # df = df.drop("_id", axis=1)
 df = df.replace("empty", np.nan)
