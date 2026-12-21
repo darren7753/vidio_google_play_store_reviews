@@ -21,28 +21,28 @@ tiles[0].metric(
     "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative),
     border=True, height="stretch", help="The share of all written reviews that Sahabat-AI reads as negative.",
 )  # fmt: skip
-stars = ui.delta(c.stars - c.stars_before, c.stars_clear) if c.stars_before is not None else {}
+stars = ui.delta(c.stars - c.stars_before, c.stars_clear, " stars") if c.stars_before is not None else {}
 tiles[1].metric(
-    "Average rating", f"{c.stars:.2f}", **stars, border=True, height="stretch",
+    "Average rating", f"{c.stars:.2f} stars", **stars, border=True, height="stretch",
     help="Of written reviews. The store rating is higher because it also counts people who leave stars without "
     "writing anything.",
 )  # fmt: skip
 tiles[2].metric(
-    "Reviews", f"{c.reviews:,}", ui.change(c.reviews, c.reviews_before or None), delta_color="off",
+    "Reviews", f"{c.reviews:,}", ui.change(c.reviews, c.reviews_before or None),
     border=True, height="stretch",
 )  # fmt: skip
 hours = now["reply_hours"].median()
 hours_before = data.within(reviews, view.before)["reply_hours"].median() if c.before else float("nan")
 tiles[3].metric(
     "Vidio's typical reply time", "–" if pd.isna(hours) else f"{hours:.2f} h",
-    None if pd.isna(hours - hours_before) else f"{hours - hours_before:+.2f} h", delta_color="off",
+    None if pd.isna(hours - hours_before) else f"{hours - hours_before:+.2f} h", delta_color="inverse",
     border=True, height="stretch",
     help=f"Half of the replies come faster than this. Vidio replied to {now['replied'].mean():.2%} of these reviews.",
 )  # fmt: skip
 
 METRICS = {
     "Negative reviews": ("negative", {"number": "%.2f%%", "axis": "{value}%", "y_max": 100}),
-    "Rating": ("rating", {"number": "%.2f", "y_min": 1, "y_max": 5}),
+    "Rating": ("rating", {"number": "%.2f stars", "y_min": 1, "y_max": 5}),
     "Reviews": ("reviews", {"number": "%.0f", "kind": "bar"}),
 }
 left, right = st.columns([11, 9])
@@ -62,7 +62,7 @@ with left:
             height=340,
         )
 with right:
-    marks = f"The gray mark is {c.before.compared_name}. Colored changes are clear ones." if c.before else ""
+    marks = f"The gray mark is {c.before.compared_name}. Bold changes are clear, the rest could be chance." if c.before else ""
     box, _ = ui.card(
         "What is behind it?",
         f"Share of all reviews that complain about it. {marks}",

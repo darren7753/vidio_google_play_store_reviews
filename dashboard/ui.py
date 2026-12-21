@@ -18,6 +18,7 @@ CREDIT = (
 )
 REVIEWS_PAGE = "dashboard/pages/reviews.py"
 SENTIMENT_COLORS = {"positive": "green", "neutral": "yellow", "negative": "red"}
+SENTIMENT_CHIPS = {"positive": "#0B7A5E", "neutral": "#F2B53A", "negative": "#D93A40"}  # solid, for tables
 CHART_HEIGHT = 300
 
 
@@ -75,12 +76,8 @@ def chart(spec: dict, alt: str, height: int = CHART_HEIGHT, **kwargs):
     return st.echarts_chart(spec, height=height, alt=alt, **kwargs)
 
 
-def change(now: float, before: float | None, *, points: bool = False, digits: int = 2) -> str | None:
-    """A signed difference: in percentage points, or relative in percent."""
-    if before is None or pd.isna(before) or pd.isna(now):
-        return None
-    if points:
-        return f"{now - before:+.{digits}f} pts"
+def change(now: float, before: float | None) -> str | None:
+    """A relative change in percent."""
     return f"{(now / before - 1) * 100:+.2f}%" if before else None
 
 
@@ -131,7 +128,7 @@ def verdict_card(reviews: pd.DataFrame, view: data.View, c: data.Comparison) -> 
     shown = data.summary_of(reviews, view, data.data_version())
     with st.container(border=True):
         st.subheader(headline(c), anchor=False)
-        st.markdown(highlight(shown.text))
+        st.markdown("\n".join(f"- **{question}** {highlight(answer)}" for question, answer in shown.answers))
         with st.container(horizontal=True, vertical_alignment="center", gap="small"):
             if shown.by_ai:
                 st.caption(
@@ -147,16 +144,14 @@ def verdict_card(reviews: pd.DataFrame, view: data.View, c: data.Comparison) -> 
                     show_reviews(day=day.date(), sentiments=["negative"])
 
 
-def delta(change: float, clear: bool, unit: str = "", color: str = "normal") -> dict:
-    """Arguments for st.metric: colored only when the change is more than chance."""
-    said = "a clear change" if clear else "not a clear change"
-    return {"delta": f"{change:+.2f}{unit}", "delta_color": color if clear else "off", "delta_description": said}
+def delta(change: float, clear: bool, unit: str, color: str = "normal") -> dict:
+    """Arguments for st.metric: the change with its unit and color, and whether it could be chance."""
+    said = "a clear change" if clear else "could be chance"
+    return {"delta": f"{change:+.2f}{unit}", "delta_color": color, "delta_description": said}
 
 
 def rate_delta(rate: data.Rate) -> dict:
-    if rate.change is None:
-        return {}
-    return delta(rate.change, rate.clear, " pts", "inverse")
+    return {} if rate.change is None else delta(rate.change, rate.clear, " pp", "inverse")
 
 
 def topic_rows(c: data.Comparison) -> pd.DataFrame:
@@ -233,8 +228,9 @@ def about() -> None:
             "**Who labels the reviews**\n\n"
             f"{CREDIT} It picks the sentiment, one main topic and up to two others for every review since 2023. "
             "It makes mistakes, so read the totals as a guide and check the reviews themselves.\n\n"
-            "**What a clear change is**\n\n"
-            "Numbers always move a little, and with few reviews they move a lot. A change only gets a color when it's "
+            "**Reading the changes**\n\n"
+            "**pp** means percentage points: from 10% to 12% is +2 pp. Green is good and red is bad. Numbers always "
+            "move a little, and with few reviews they move a lot, so a change is only called *clear* when it's "
             "bigger than chance alone would produce about 19 times out of 20.\n\n"
             "**Periods**\n\n"
             "Weeks are ISO weeks, Monday to Sunday. A period marked *so far* isn't finished, so it's compared with "

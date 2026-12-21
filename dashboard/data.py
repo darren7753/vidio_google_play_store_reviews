@@ -89,7 +89,7 @@ def load_summaries(version: str) -> pd.DataFrame:
 
 def summary_of(reviews: pd.DataFrame, view: View, version: str) -> summaries.Shown:
     """Sahabat-AI's summary if its numbers still match the data, otherwise the calculated one."""
-    return summaries.show(load_summaries(version), reviews, view.now, view.before)
+    return summaries.show(load_summaries(version), reviews, all_periods(view.now.grain, last_full_day(version)), view.now)
 
 
 @st.cache_data(max_entries=2, show_spinner="Loading reviews")

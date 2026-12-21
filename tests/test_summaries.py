@@ -22,16 +22,16 @@ def frame():
     return df.assign(review_id=[str(i) for i in range(len(df))], content="nonton byon macet terus", app_version=None)
 
 
+PERIODS = [Period("Weekly", d, e, e) for d, e in ((BEFORE.start, BEFORE.end), (NOW.start, NOW.end))]
 C = metrics.compare(frame(), NOW, BEFORE)
-FACTS = [metrics.overall(C), *metrics.facts(C)]
-GOOD = (
-    "Buffering & playback was the main problem, in 60.00% of reviews, up 50.00 points from the week before. Many reviewers said "
-    "they couldn't watch Byon Combat 3."
-)
-
-
-def check(text):
-    return summaries.problem(text, FACTS, [STORY], NOW, BEFORE)
+FOUND = summaries.answers(frame(), PERIODS, NOW)
+JOB = summaries.Job(NOW, BEFORE, FOUND, (STORY,))
+GOOD = [
+    "It got worse: 80.00% of reviews were negative, up 30.00 pp from 50.00% in week 49.",
+    "There isn't enough history yet to see a trend.",
+    "Buffering & playback was the main problem, in 60.00% of reviews, up 50.00 pp.",
+    "Reviewers said they couldn't watch Byon Combat 3.",
+]
 
 
 def test_topics_add_up_to_the_negative_share():
@@ -49,33 +49,48 @@ def test_small_changes_are_not_called_clear():
 
 def test_facts_are_sentences_with_their_numbers():
     assert C.verdict == "worse"
-    assert FACTS[0].sentence == "80.00% of reviews were negative, up 30.00 points from 50.00% in week 49."
-    assert FACTS[1].sentence == "Clearly more people complained about Buffering & playback (60.00% of reviews, up 50.00 points)."
+    assert FOUND[0][0].sentence == "80.00% of reviews were negative, up 30.00 pp from 50.00% in week 49."
+    assert FOUND[2][0].sentence == "Clearly more people complained about Buffering & playback (60.00% of reviews, up 50.00 pp)."
+
+
+@pytest.mark.parametrize("shares,start", [((40, 40, 40, 40, 70, 70, 70, 70), "Yes, negative reviews are rising"), ((50,) * 8, "No, negative reviews are steady")])
+def test_trend_compares_the_last_four_with_the_four_before(shares, start):
+    weeks = [Period("Weekly", d.date(), (d + pd.Timedelta(days=6)).date(), (d + pd.Timedelta(days=6)).date()) for d in pd.date_range("2026-01-05", periods=8, freq="7D")]
+    rows = [(pd.Timestamp(w.start), "negative" if i < share else "positive") for w, share in zip(weeks, shares) for i in range(100)]
+    rate = metrics.direction(pd.DataFrame(rows, columns=["day", "sentiment"]), weeks, weeks[-1])
+    assert metrics.trend_fact(rate, "Weekly").sentence.startswith(start)
 
 
 def test_a_correct_text_passes():
-    assert check(GOOD) is None
+    assert summaries.problem(GOOD, JOB) is None
+    assert summaries.split("1: a\n2: b\n\n3: c\n4: d") == ["a", "b", "c", "d"]
+    assert summaries.split("1: a\n2: b") == []
 
 
 @pytest.mark.parametrize(
-    "old,new,reason",
+    "line,old,new,reason",
     [
-        ("in 60.00%", "in 61.00%", "unknown number 61.00"),
-        ("in 60.00%", "in 60%", "unknown number 60"),
-        ("up 50.00 points", "down 50.00 points", "wrong words around 50.00"),
-        ("Buffering & playback was", "Login & OTP was", "wrong words around 60.00"),
-        ("Byon Combat 3", "Byon Combat 4", "unknown number 4"),
-        ("Byon Combat 3", "the Liverpool match", "unknown name Liverpool"),
+        (0, "80.00%", "81.00%", "1: unknown number 81.00"),
+        (0, "80.00%", "80%", "1: unknown number 80"),
+        (0, "up 30.00", "down 30.00", "1: wrong words around 30.00"),
+        (0, "were negative", "were positive", "1: wrong words around 80.00"),
+        (0, "80.00% of reviews were negative", "Reviews were more negative", "1: left out 80.00"),
+        (2, "Buffering & playback", "Login & OTP", "3: wrong words around 60.00"),
+        (2, "60.00%", "80.00%", "3: unknown number 80.00"),  # right number, wrong question
+        (3, "Byon Combat 3", "Byon Combat 4", "4: unknown number 4"),
+        (3, "Byon Combat 3", "the Liverpool match", "4: unknown name Liverpool"),
     ],
 )
-def test_wrong_texts_are_rejected(old, new, reason):
-    assert old in GOOD
-    assert check(GOOD.replace(old, new, 1)) == reason
+def test_wrong_texts_are_rejected(line, old, new, reason):
+    assert old in GOOD[line]
+    text = [t.replace(old, new) if i == line else t for i, t in enumerate(GOOD)]
+    assert summaries.problem(text, JOB) == reason
 
 
 def test_the_page_falls_back_when_the_numbers_changed(tmp_path):
-    row = {"grain": "Weekly", "start": "2026-12-07", "facts": summaries.fingerprint(FACTS[1:]), "words": "[]", "text": GOOD, "writer": summaries.WRITER}
+    row = {"grain": "Weekly", "start": "2026-12-07", "facts": summaries.fingerprint(FOUND), "words": "[]", "text": "\n".join(GOOD), "writer": summaries.WRITER}
     store.save_summaries(pd.DataFrame([row]), tmp_path)
     done = store.load_summaries(tmp_path)
-    assert summaries.show(done, frame(), NOW, BEFORE) == summaries.Shown(GOOD, True, [])
-    assert not summaries.show(done, frame().iloc[1:-1], NOW, BEFORE).by_ai
+    shown = summaries.show(done, frame(), PERIODS, NOW)
+    assert shown.by_ai and [a for _, a in shown.answers] == GOOD
+    assert not summaries.show(done, frame().iloc[1:-1], PERIODS, NOW).by_ai

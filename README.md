@@ -205,7 +205,8 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
 
 Some choices behind it:
 
-- **It knows noise from news.** Of the last 120 weekly changes in the negative share, 99 were small enough to be chance. So a change only gets a color when it's bigger than chance alone would produce 19 times out of 20. My first design painted every wobble red or green.
+- **It knows noise from news.** Of the last 120 weekly changes in the negative share, 99 were small enough to be chance. So every change is green or red, but it's only called "a clear change" when it's bigger than chance alone would produce 19 times out of 20. The others say "could be chance".
+- **Every number has its unit.** A share that goes from 60% to 63% went up 3 percentage points, not 3%, so changes in a share are written in **pp**.
 - **The parts add up.** Each complaint is measured as a share of *all* reviews, so the nine topics add up to the negative share, and their changes explain its change exactly.
 - **Unfinished periods are compared fairly.** You can look at a day, an ISO week, a month, a quarter or a year. If it isn't over yet, it's compared with the same number of days of the one before, so it never looks like a drop.
 - **"Unusual" has a definition.** A day is flagged when it has at least twice its usual number of negative reviews *and* is well outside the normal range of the eight weeks before.

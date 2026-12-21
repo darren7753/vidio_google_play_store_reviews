@@ -96,6 +96,8 @@ table = pd.DataFrame(
         "content": page["content"],
         "topics": [ui.topic_list(r) for r in page.itertuples()],
         "sentiment": [[data.SENTIMENTS.get(s, NO_LABEL)] for s in page["sentiment"]],
+        "sentiment_conf": page["sentiment_conf"] * 100,
+        "topic_conf": page["topic_conf"] * 100,
         "thumbs_up": page["thumbs_up"],
         "release": page["release"],
     }
@@ -115,7 +117,13 @@ st.dataframe(
         "sentiment": st.column_config.MultiselectColumn(
             "Sentiment",
             options=[*data.SENTIMENTS.values(), NO_LABEL],
-            color=[*ui.SENTIMENT_COLORS.values(), "gray"],
+            color=[*ui.SENTIMENT_CHIPS.values(), "gray"],
+        ),
+        "sentiment_conf": st.column_config.NumberColumn(
+            "Sentiment confidence", format="%.2f%%", help="How sure Sahabat-AI was of the sentiment. It can be sure and still wrong."
+        ),
+        "topic_conf": st.column_config.NumberColumn(
+            "Topic confidence", format="%.2f%%", help="How sure Sahabat-AI was of the main topic. It can be sure and still wrong."
         ),
         "thumbs_up": st.column_config.NumberColumn("Helpful", help="People who found it helpful"),
         "release": st.column_config.TextColumn("Release"),

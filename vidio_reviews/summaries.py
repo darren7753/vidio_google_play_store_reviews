@@ -1,9 +1,10 @@
 """The summary at the top of the dashboard, written by Sahabat-AI for every period.
 
-The numbers come from `metrics.facts`, so the model only has to copy them. Every
-text is checked: each number must be one of the facts, with the right direction
-and topic beside it, and each name must be in what the model was given. If the
-data changes later, or no text passes, the page shows the plain facts instead.
+It answers the page's four questions, one line each. The numbers come from
+`metrics`, so the model only has to copy them. Every line is checked: it may only
+use the numbers of its own question, with the right direction and topic beside
+them, and only names from what the model was given. If the data changes later, or
+no text passes, the page shows the plain facts instead.
 """
 
 import argparse
@@ -11,7 +12,7 @@ import hashlib
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 
 import pandas as pd
@@ -21,50 +22,59 @@ from vidio_reviews.label import MODEL, Labeler
 from vidio_reviews.metrics import Fact, Number
 from vidio_reviews.periods import Period, all_periods, compared_with
 
+QUESTIONS = ("Is it better or worse?", "Is it a trend?", "What is behind it?", "What are people saying?")
 TRIES = 5
 SLOTS = 2
 RECENT = {"Daily": 21, "Weekly": 6, "Monthly": 3, "Quarterly": 2, "Yearly": 2}  # periods the daily job looks at
 
-PROMPT = """You write the short summary at the top of a dashboard about Google Play reviews of Vidio, an Indonesian \
-streaming app. It covers {period}.
+PROMPT = """You are a senior data analyst at Vidio, an Indonesian streaming app. You write the summary at the top of a \
+dashboard about its Google Play reviews, for a busy product manager. This one covers {period}{compare}.
 
-Overall: {overall}
-Facts behind it (all correct):
-{facts}
+Facts for each question (all correct):
+1. Is it better or worse? {better}
+2. Is it a trend? {trend}
+3. What is behind it? {behind}
+4. What are people saying? {voices}
 
-{context}
-
-Write one paragraph of 2 to 4 short sentences in plain English, for a busy product manager.
-- {compare}
-- Explain what was behind the result. The page already shows the overall numbers, so don't repeat them.
-- If something special happened, tell what it was, by name.
-- Copy numbers exactly as in the facts, with all their decimals. Never calculate, round or add a number.
-- Complaints are what reviewers say, not proven facts, so write "reviewers said" or "people complained".
-- Don't guess causes, don't give advice, and don't use quotes, lists or headings."""
+Answer the four questions in plain English, on exactly four lines that start with "1:", "2:", "3:" and "4:".
+- One or two short sentences per line. Start with the answer itself.
+- For 1, 2 and 3, use only the facts of that question. Copy numbers exactly, with all decimals and units. "pp" means \
+percentage points. Never calculate, round or add a number.
+- If a change is within the normal ups and downs, say there is no clear change.
+- For 4, say in your own words what reviewers described. Name a match, show or event if they do. No numbers.
+- These are complaints, not proven facts, so write "reviewers said" or "people complained".
+- Don't guess causes, don't give advice, and don't use quotes or formatting."""
 WRITER = "sahabat-ai-9b-" + hashlib.sha256((MODEL[1] + PROMPT).encode()).hexdigest()[:8]
 
-UP = r"\b(up|more|rose|rise|risen|rising|increas\w*|higher|grew|grown|growth|gained?|climb\w*|improv\w*|jump\w*)\b"
-DOWN = r"\b(down|fewer|less|fell|fall\w*|drop\w*|decreas\w*|declin\w*|lower\w*|shrank)\b"
+UP = r"\b(up|more|rose|rise|risen|rising|increas\w*|higher|grew|grown|growth|gained?|climb\w*|jump\w*|worse\w*)\b"
+DOWN = r"\b(down|fewer|less|fell|fall\w*|drop\w*|decreas\w*|declin\w*|lower\w*|shrank|better|improv\w*)\b"
 LABELS = sorted(metrics.TOPIC_LABELS.values(), key=len, reverse=True)
 KNOWN = stories.KNOWN | {w.casefold() for label in LABELS for w in re.findall(r"\w+", label)} | {
-    "reviewers", "people", "sahabat-ai", "q1", "q2", "q3", "q4", "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug",
-    "sep", "oct", "nov", "dec", "january", "february", "march", "april", "june", "july", "august", "september", "october",
-    "november", "december", "week", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "reviewers", "people", "sahabat-ai", "yes", "no", "wi-fi", "internet",
+    "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "january", "february", "march",
+    "april", "june", "july", "august", "september", "october", "november", "december", "q1", "q2", "q3", "q4",
 }  # fmt: skip
 
 
 @dataclass(frozen=True)
 class Job:
     period: Period
-    overall: Fact
-    facts: list[Fact]
-    context: str
-    sources: list[str] = field(default_factory=list)
+    before: Period | None
+    answers: tuple[tuple[Fact, ...], ...]  # the facts of questions 1, 2 and 3
+    voices: tuple[str, ...]  # what question 4 is based on
     words: str = "[]"
 
 
-def fingerprint(facts: list[Fact]) -> str:
-    return hashlib.md5("\n".join(f.sentence for f in facts).encode()).hexdigest()[:12]
+def answers(df: pd.DataFrame, periods: list[Period], period: Period) -> tuple[tuple[Fact, ...], ...] | None:
+    compared = metrics.compare(df, period, compared_with(periods, period))
+    if compared is None:
+        return None
+    trend = metrics.trend_fact(metrics.direction(df, periods, period), period.grain)
+    return (metrics.overall(compared),), (trend,), tuple(metrics.facts(compared))
+
+
+def fingerprint(found: tuple[tuple[Fact, ...], ...]) -> str:
+    return hashlib.md5("\n".join(f.sentence for part in found for f in part).encode()).hexdigest()[:12]
 
 
 def _nearest(pattern: str, sentence: str, at: int) -> str | None:
@@ -73,85 +83,104 @@ def _nearest(pattern: str, sentence: str, at: int) -> str | None:
     return min(found)[1] if found else None
 
 
-def problem(text: str, facts: list[Fact], sources: list[str], period: Period, before: Period | None) -> str | None:
-    """Why a text can't be used, or None if it's fine."""
-    if not 60 <= len(text) <= 800:
-        return f"length {len(text)}"
-    if not text.endswith((".", "!")):
-        return "not finished"
-    if re.search(r"[*#•]", text):
-        return "has formatting"
-    numbers = [n for f in facts for n in f.numbers]
-    given = " ".join([*sources, period.label, period.title, before.compared_name if before else "", *(f.sentence for f in facts)])
-    lowered = given.casefold()
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", text):
-        for m in re.finditer(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", sentence):
-            value = m.group().rstrip(",")
-            matches = [n for n in numbers if n.text == value]
-            if not matches:
-                named = re.search(r"([A-Za-z]+)[ -]$", sentence[: m.start()])
-                if named and f"{named.group(1)} {value}".casefold() in lowered:
-                    continue  # part of a name or date, such as Byon Combat 3 or week 49
-                return f"unknown number {value}"
-            if not any(_fits(n, sentence, m.start(), m.end()) for n in matches):
-                return f"wrong words around {value}"
-        for word in re.findall(r"[^\W\d_][\w'’-]*", sentence)[1:]:
-            plain = re.sub(r"['’]s$", "", word).casefold()
-            if word[0].isupper() and plain not in KNOWN and plain not in lowered and stories.SAME.get(plain, plain) not in lowered:
-                return f"unknown name {word}"
-    changes = [n.text for n in numbers if n.up is not None]
-    if len(changes) > 1 and not any(c in text for c in changes):
-        return "doesn't compare with the period before"
-    return None
-
-
 def _fits(number: Number, sentence: str, start: int, end: int) -> bool:
-    around = sentence[max(0, start - 60) : end + 60].casefold()
-    if number.kind == "negative" and ("negative" not in around or _nearest("negative|positive", sentence, start) == "positive"):
+    around = sentence[max(0, start - 70) : end + 70].casefold()
+    if number.kind == "negative" and ("negative" not in sentence.casefold() or _nearest("negative|positive", sentence, start) == "positive"):
         return False
     if number.topic:
         near = _nearest("|".join(re.escape(t) for t in LABELS), sentence, start)
         if near and near.casefold() != number.topic.casefold():
             return False
     if number.up is not None:
-        direction = _nearest(f"{UP}|{DOWN}", sentence, start)
+        direction = _nearest(f"{UP}|{DOWN}", around, min(70, start))
         if direction is None or bool(re.fullmatch(UP, direction, re.I)) != number.up:
             return False
     return True
 
 
-def _story(told: pd.DataFrame, period: Period) -> pd.Series | None:
-    match = told[(told["grain"] == period.grain) & (told["start"] == pd.Timestamp(period.start))]
-    return match.iloc[0] if len(match) else None
+def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
+    if not 15 <= len(line) <= 420:
+        return f"length {len(line)}"
+    if not line.endswith((".", "!")):
+        return "not finished"
+    if re.search(r"[*#•\"“”]", line):
+        return "has formatting"
+    numbers = [n for f in facts for n in f.numbers]
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", line):
+        for m in re.finditer(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", sentence):
+            value = m.group().rstrip(",")
+            matches = [n for n in numbers if n.text == value]
+            if not matches:
+                named = re.search(r"([A-Za-z]+)[ -]$", sentence[: m.start()])
+                if named and f"{named.group(1)} {value}".casefold() in given:
+                    continue  # part of a name or date, such as Byon Combat 3 or week 49
+                return f"unknown number {value}"
+            if not any(_fits(n, sentence, m.start(), m.end()) for n in matches):
+                return f"wrong words around {value}"
+        for word in re.findall(r"[^\W\d_][\w'’-]*", sentence)[1:]:
+            plain = re.sub(r"['’]s$", "", word).casefold()
+            if word[0].isupper() and plain not in KNOWN and plain not in given and stories.SAME.get(plain, plain) not in given:
+                return f"unknown name {word}"
+    return None
 
 
-def make_job(df: pd.DataFrame, told: pd.DataFrame, period: Period, before: Period | None) -> Job | None:
-    compared = metrics.compare(df, period, before)
-    if compared is None:
+def split(text: str) -> list[str]:
+    """The four lines, without their numbers. Empty if the model didn't write exactly four."""
+    lines = [re.match(r"\s*([1-4])\s*[:.)]\s*(.+)", row) for row in text.strip().splitlines() if row.strip()]
+    if len(lines) != 4 or not all(lines) or [m.group(1) for m in lines] != ["1", "2", "3", "4"]:
+        return []
+    return [" ".join(m.group(2).split()) for m in lines]
+
+
+def problem(lines: list[str], job: Job) -> str | None:
+    """Why a text can't be used, or None if it's fine."""
+    if not lines:
+        return "not four lines"
+    names = [job.period.label, job.period.title, job.before.compared_name if job.before else ""]
+    for at, line in enumerate(lines):
+        facts = job.answers[at] if at < 3 else ()
+        given = " ".join([*names, *(f.sentence for f in facts), *(job.voices if at == 3 else ())]).casefold()
+        if reason := line_problem(line, facts, given):
+            return f"{at + 1}: {reason}"
+    share = job.answers[0][0].numbers[0].text
+    if share not in lines[0]:
+        return f"1: left out {share}"
+    trend = job.answers[1][0].sentence
+    if trend.startswith("No,") and not re.search(r"steady|stable|\bno\b|\bnot\b|similar|same|unchanged", lines[1], re.I):
+        return "2: says there is a trend"
+    if trend.startswith("Yes,") and re.search(r"steady|stable|\bno\b|\bnot\b|unchanged", lines[1], re.I):
+        return "2: says there is no trend"
+    return None
+
+
+def make_job(df: pd.DataFrame, told: pd.DataFrame, periods: list[Period], period: Period) -> Job | None:
+    found = answers(df, periods, period)
+    if found is None:
         return None
-    first, found = metrics.overall(compared), metrics.facts(compared)
-    if period.grain in ("Monthly", "Quarterly", "Yearly"):
+    voices, words = [], "[]"
+    if period.grain in ("Daily", "Weekly"):
+        story = told[(told["grain"] == period.grain) & (told["start"] == pd.Timestamp(period.start))]
+        if len(story):
+            voices, words = [f"What stood out: {story.iloc[0]['text']}"], story.iloc[0]["words"]
+    else:
         weeks = told[(told["grain"] == "Weekly") & (told["start"] >= pd.Timestamp(period.start))]
         weeks = weeks[weeks["start"] + pd.Timedelta(days=6) <= pd.Timestamp(period.end)].nlargest(3, "mentions").sort_values("start")
-        lines = [f"- In the week of {s.day} {s:%b}: {t}" for s, t in zip(weeks["start"], weeks["text"])]
-        if lines:
-            return Job(period, first, found, "What stood out:\n" + "\n".join(lines), lines)
-    elif (row := _story(told, period)) is not None:
-        return Job(period, first, found, f"What stood out: {row['text']}", [row["text"]], row["words"])
-    # Nothing special: a few typical reviews, so the text can say what the complaint looked like.
+        voices = [f"What stood out in the week of {s.day} {s:%b}: {t}" for s, t in zip(weeks["start"], weeks["text"])]
+    # Typical reviews about the complaints that clearly grew, or else the biggest ones.
+    before = compared_with(periods, period)
+    compared = metrics.compare(df, period, before)
+    grew = [t.name for t in compared.movers() if t.change > 0]
+    topics = [*grew, *(t.name for t in compared.topics if t.name not in ("other", *grew) and t.count)][:2]
     bad = metrics.negative(metrics.within(df, period))
-    top = bad.loc[bad["topic"] != "other", "topic"].value_counts()
-    typical = bad[bad["topic"] == top.index[0]] if len(top) else bad.iloc[:0]
-    typical = typical[typical["content"].str.split().str.len() >= 4]
-    order = typical["review_id"].map(lambda i: hashlib.md5(i.encode()).hexdigest()).sort_values().index
-    texts = [" ".join(t.split())[:200] for t in typical.loc[order, "content"].head(8)]
-    if not texts:
-        return Job(period, first, found, "Nothing special stood out.")
-    listed = "\n".join(f"- {t}" for t in texts)
-    return Job(period, first, found, f"Nothing special stood out. Some typical reviews about the biggest complaint, in Indonesian:\n{listed}", texts)
+    for topic in topics:
+        about = bad[(bad["topic"] == topic) & (bad["content"].str.split().str.len() >= 4)]
+        order = about["review_id"].map(lambda i: hashlib.md5(i.encode()).hexdigest()).sort_values().index
+        texts = [" ".join(t.split())[:180] for t in about.loc[order, "content"].head(5)]
+        voices += [f"About {metrics.TOPIC_LABELS[topic]}: {t}" for t in texts]
+    return Job(period, before, found, tuple(voices), words)
 
 
-def pending(df: pd.DataFrame, done: pd.DataFrame, told: pd.DataFrame, end: date, everything: bool = False) -> list[tuple[Job, Period | None]]:
+def pending(df: pd.DataFrame, done: pd.DataFrame, told: pd.DataFrame, end: date, everything: bool = False) -> list[Job]:
     """Periods whose summary is missing, or was written for other numbers."""
     have = done[done["writer"] == WRITER]
     have = set(zip(have["grain"], have["start"].dt.date, have["facts"]))
@@ -159,49 +188,45 @@ def pending(df: pd.DataFrame, done: pd.DataFrame, told: pd.DataFrame, end: date,
     for grain, recent in RECENT.items():
         periods = all_periods(grain, end)
         for period in periods if everything else periods[-recent:]:
-            before = compared_with(periods, period)
-            job = make_job(df, told, period, before)
-            if job and (grain, period.start, fingerprint(job.facts)) not in have:
-                jobs.append((job, before))
+            job = make_job(df, told, periods, period)
+            if job and (grain, period.start, fingerprint(job.answers)) not in have:
+                jobs.append(job)
     return jobs
 
 
-def write(model: Labeler, job: Job, before: Period | None, slot: int = 0) -> tuple[str | None, list[str]]:
-    compare = (
-        f"Compare it with {before.compared_name}: is it better or worse, and what changed the most?"
-        if before
-        else "There is no earlier period to compare with, so don't compare."
-    )
-    listed = "\n".join(f"- {f.sentence}" for f in job.facts)
-    prompt = PROMPT.format(period=job.period.label, overall=job.overall.sentence, facts=listed, context=job.context, compare=compare)
+def write(model: Labeler, job: Job, slot: int = 0) -> tuple[str | None, list[str]]:
+    better, trend, behind = (" ".join(f.sentence for f in part) for part in job.answers)
+    voices = "\n" + "\n".join(f"- {v}" for v in job.voices) if job.voices else "Nobody described a problem in this period."
+    compare = f", compared with {job.before.compared_name}" if job.before else ""
+    prompt = PROMPT.format(period=job.period.label, compare=compare, better=better, trend=trend, behind=behind, voices=voices)
     failed = []
     for attempt in range(TRIES):
         answer = model.complete(
             {
                 "prompt": f"<start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n",
-                "n_predict": 260,
+                "n_predict": 380,
                 "temperature": 0.2 * attempt,
                 "seed": attempt,
                 "cache_prompt": True,
                 "id_slot": slot,
             }
         )
-        text = re.sub(r'["“”]', "", " ".join(answer["content"].split()))
-        reason = problem(text, [job.overall, *job.facts], job.sources, job.period, before)
+        lines = split(answer["content"])
+        reason = problem(lines, job)
         if reason is None:
-            return text, failed
-        failed.append(f"{reason} | {text}")
+            return "\n".join(lines), failed
+        failed.append(f"{reason} | {answer['content'].strip()}")
     return None, failed
 
 
-def write_all(model: Labeler, jobs: list[tuple[Job, Period | None]]) -> pd.DataFrame:
+def write_all(model: Labeler, jobs: list[Job]) -> pd.DataFrame:
     def work(slot: int) -> list[dict]:
         rows = []
-        for job, before in jobs[slot::SLOTS]:
-            text, failed = write(model, job, before, slot)
+        for job in jobs[slot::SLOTS]:
+            text, failed = write(model, job, slot)
             rows.append(
                 {
-                    "grain": job.period.grain, "start": job.period.start.isoformat(), "facts": fingerprint(job.facts),
+                    "grain": job.period.grain, "start": job.period.start.isoformat(), "facts": fingerprint(job.answers),
                     "words": job.words, "text": text, "writer": WRITER, "failed": json.dumps(failed, ensure_ascii=False),
                 }
             )  # fmt: skip
@@ -213,21 +238,20 @@ def write_all(model: Labeler, jobs: list[tuple[Job, Period | None]]) -> pd.DataF
 
 @dataclass(frozen=True)
 class Shown:
-    text: str
+    answers: tuple[tuple[str, str], ...]  # question and answer
     by_ai: bool
     words: list[list]
 
 
-def show(done: pd.DataFrame, df: pd.DataFrame, period: Period, before: Period | None) -> Shown:
+def show(done: pd.DataFrame, df: pd.DataFrame, periods: list[Period], period: Period) -> Shown:
     """What the page displays for a period."""
-    compared = metrics.compare(df, period, before)
-    if compared is None:
-        return Shown("Nobody wrote a review in this period.", False, [])
-    found = metrics.facts(compared)
+    found = answers(df, periods, period)
+    if found is None:
+        return Shown((), False, [])
     row = done[(done["grain"] == period.grain) & (done["start"] == pd.Timestamp(period.start)) & (done["facts"] == fingerprint(found))]
     if len(row) and isinstance(row.iloc[0]["text"], str):
-        return Shown(row.iloc[0]["text"], True, json.loads(row.iloc[0]["words"]))
-    return Shown(" ".join(f.sentence for f in found), False, [])
+        return Shown(tuple(zip(QUESTIONS, row.iloc[0]["text"].split("\n"))), True, json.loads(row.iloc[0]["words"]))
+    return Shown(tuple((q, " ".join(f.sentence for f in part)) for q, part in zip(QUESTIONS, found)), False, [])
 
 
 def save(new: pd.DataFrame) -> int:

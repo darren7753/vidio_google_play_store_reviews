@@ -61,8 +61,9 @@ def topics(rows: pd.DataFrame, before: str | None) -> dict:
     def label(r) -> str:
         if before is None:
             return f"{{now|{r.now:.2f}%}}"
-        style = "same" if not r.clear else "worse" if r.change > 0 else "better"
-        return f"{{now|{r.now:.2f}%}}  {{{style}|{r.change:+.2f}}}"
+        change = round(r.change, 2) + 0.0
+        style = "same" if not change else ("worse" if change > 0 else "better") + ("Clear" if r.clear else "")
+        return f"{{now|{r.now:.2f}%}}{{{style}|{change:+.2f} pp}}"
 
     source = rows[["topic", "now", "before"]].round(2).copy()
     source["label"] = [label(r) for r in rows.itertuples()]
@@ -88,9 +89,12 @@ def topics(rows: pd.DataFrame, before: str | None) -> dict:
             "show": True, "position": "right", "align": "left",
             "rich": {
                 "now": {"width": 48, "align": "right", "fontWeight": 600, "color": color("text"), "fontSize": 12},
-                "same": {"width": 48, "align": "right", "color": color("ink"), "fontSize": 12},
-                "worse": {"width": 48, "align": "right", "fontWeight": 700, "color": color("negative"), "fontSize": 12},
-                "better": {"width": 48, "align": "right", "fontWeight": 700, "color": color("positive"), "fontSize": 12},
+                **{
+                    f"{style}{weight}": {"width": 74, "align": "right", "color": color(name), "fontSize": 12,
+                                         "fontWeight": 700 if weight else 400}
+                    for style, name in (("same", "ink"), ("worse", "negative"), ("better", "positive"))
+                    for weight in ("", "Clear")
+                },
             },
         },
     }  # fmt: skip
@@ -104,7 +108,7 @@ def topics(rows: pd.DataFrame, before: str | None) -> dict:
     return {
         "dataset": {"source": source.drop(columns="label").rename(columns={"now": "now", "before": "before"})},
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": "%.2f%%"},
-        "grid": GRID | {"right": 118, "top": 4},
+        "grid": GRID | {"right": 136, "top": 4},
         "xAxis": {"type": "value", "show": False, "max": round(top * 1.04, 2)},
         "yAxis": {"type": "category", "inverse": True, "data": rows["topic"].tolist(), "axisTick": {"show": False}, "axisLine": {"show": False}},
         "series": series,

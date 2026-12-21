@@ -29,8 +29,14 @@ elif not any(t.clear for t in c.topics):
     table = table.drop(columns="clear")
     note = f" None of the changes {view.versus.replace('vs.', 'from')} is clear, so they could easily be chance."
 st.caption(f"Share of all reviews that complain about each topic. Pick one to look closer.{note}")
+
+
+def paint(change: float) -> str:
+    return "" if pd.isna(change) or not change else f"color: {charts.color('negative' if change > 0 else 'positive')}"
+
+
 picked = st.dataframe(
-    table,
+    table.style.map(paint, subset=["change"]) if "change" in table else table,
     hide_index=True,
     on_select="rerun",
     selection_mode="single-row-required",
@@ -41,7 +47,7 @@ picked = st.dataframe(
         "now": st.column_config.ProgressColumn(
             view.now.title[0].upper() + view.now.title[1:], format="%.2f%%", min_value=0, max_value=float(table["now"].max()), color="blue"
         ),
-        "change": st.column_config.NumberColumn("Change", format="%+.2f pts", help=view.versus),
+        "change": st.column_config.NumberColumn("Change", format="%+.2f pp", help=view.versus),
         "clear": st.column_config.MultiselectColumn(
             "Is it clear?", options=["Clearly up", "Clearly down"], color=["red", "green"],
             help="Empty means the change could easily be chance.",

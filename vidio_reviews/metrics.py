@@ -82,7 +82,7 @@ def unusual_days(df: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
 
 
 CLEAR = 1.96  # standard errors: chance alone goes beyond this about 1 time in 20
-SMALLEST = 1.0  # points: with thousands of reviews, tiny changes pass the test but don't matter
+SMALLEST = 1.0  # percentage points (pp): with thousands of reviews, tiny changes pass the test but don't matter
 
 
 @dataclass(frozen=True)
@@ -204,12 +204,44 @@ def overall(c: Comparison) -> Fact:
         change, was = f"{abs(c.negative.change):.2f}", f"{c.negative.before:.2f}"
         up = c.negative.change > 0
         numbers += [Number(was, "negative"), Number(change, "other", up)]
-        moved = f"{'up' if up else 'down'} {change} points from {was}% {c.before.when}"
+        moved = f"{'up' if up else 'down'} {change} pp from {was}% {c.before.when}"
         text = f"{share}% of reviews were negative, {moved}."
         if not c.negative.clear:
             text += f" With {c.reviews:,} reviews, that is within the normal ups and downs."
             numbers.append(Number(f"{c.reviews:,}", "other"))
     return Fact(text, tuple(numbers))
+
+
+IN_WORDS = {2: "two", 3: "three", 4: "four"}
+UNITS = {"Daily": "days", "Weekly": "weeks", "Monthly": "months", "Quarterly": "quarters", "Yearly": "years"}
+
+
+def direction(df: pd.DataFrame, periods: list[Period], now: Period) -> Rate | None:
+    """The negative share of the last few periods against the few before them. `count` is how many."""
+    at = periods.index(now) + 1
+    few = min(4, at // 2)
+    if few < 2:
+        return None
+    recent, earlier = periods[at - few : at], periods[at - 2 * few : at - few]
+    days = df["day"]
+    late = df[days.between(pd.Timestamp(recent[0].start), pd.Timestamp(recent[-1].end)) & df["sentiment"].notna()]
+    early = df[days.between(pd.Timestamp(earlier[0].start), pd.Timestamp(earlier[-1].end)) & df["sentiment"].notna()]
+    if late.empty or early.empty:
+        return None
+    rate = _rate("trend", len(negative(late)), len(late), len(negative(early)), len(early))
+    return Rate("trend", few, rate.now, rate.before, rate.clear)
+
+
+def trend_fact(rate: Rate | None, grain: str) -> Fact:
+    if rate is None:
+        return Fact("There isn't enough history yet to see a trend.", ())
+    few, unit = IN_WORDS[rate.count], UNITS[grain]
+    now, was, change, up = f"{rate.now:.2f}", f"{rate.before:.2f}", f"{abs(rate.change):.2f}", rate.change > 0
+    if rate.clear:
+        text = f"Yes, negative reviews are {'rising' if up else 'falling'}: {now}% over the last {few} {unit}, {'up' if up else 'down'} {change} pp from {was}% in the {few} before."
+        return Fact(text, (Number(now, "negative"), Number(was, "negative"), Number(change, "other", up)))
+    text = f"No, negative reviews are steady: {now}% over the last {few} {unit}, and {was}% in the {few} before."
+    return Fact(text, (Number(now, "negative"), Number(was, "negative")))
 
 
 def facts(c: Comparison) -> list[Fact]:
@@ -225,7 +257,7 @@ def facts(c: Comparison) -> list[Fact]:
         for t in (t for t in movers if (t.change > 0) == up):
             label, change = TOPIC_LABELS[t.name], f"{abs(t.change):.2f}"
             value, number = rate(t)
-            parts.append(f"{label} ({value} of reviews, {'up' if up else 'down'} {change} points)")
+            parts.append(f"{label} ({value} of reviews, {'up' if up else 'down'} {change} pp)")
             numbers += [number, Number(change, "topic", up, label)]
         if parts:
             listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"

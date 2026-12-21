@@ -33,7 +33,7 @@ with st.container(border=True):
     text, icon = ui.VERDICTS[c.verdict]
     text = text.format(before=previous) if previous else "The oldest release here"
     st.subheader(f"{icon} {text}", anchor=False)
-    moved = [f"{'more' if t.change > 0 else 'fewer'} complaints about **{data.TOPIC_LABELS[t.name]}** ({t.change:+.2f} points)" for t in c.movers()]
+    moved = [f"{'more' if t.change > 0 else 'fewer'} complaints about **{data.TOPIC_LABELS[t.name]}** ({t.change:+.2f} pp)" for t in c.movers()]
     st.markdown(
         f"Release {release} was first seen on {ui.nice_date(table.loc[release].first_day)}. "
         + (f"Clear changes: {', '.join(moved)}." if moved else "No single complaint clearly grew or shrank." if previous else "")
@@ -42,8 +42,8 @@ tiles = st.columns(3)
 tiles[0].metric(
     "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative), border=True, height="stretch"
 )
-stars = ui.delta(c.stars - c.stars_before, c.stars_clear) if previous else {}
-tiles[1].metric("Average rating", f"{c.stars:.2f}", **stars, border=True, height="stretch")
+stars = ui.delta(c.stars - c.stars_before, c.stars_clear, " stars") if previous else {}
+tiles[1].metric("Average rating", f"{c.stars:.2f} stars", **stars, border=True, height="stretch")
 tiles[2].metric("Reviews", f"{c.reviews:,}", border=True, height="stretch")
 
 left, right = st.columns([11, 9])
@@ -59,7 +59,7 @@ with left:
             height=340,
         )
 with right:
-    marks = f" The gray mark is {previous}. Colored changes are clear ones." if previous else ""
+    marks = f" The gray mark is {previous}. Bold changes are clear, the rest could be chance." if previous else ""
     box, controls = ui.card("What is behind it?", f"Share of all reviews that complain about it.{marks}")
     if controls.button("Read", icon=":material/arrow_forward:", type="tertiary"):
         ui.show_reviews(release=release, scope="all")
