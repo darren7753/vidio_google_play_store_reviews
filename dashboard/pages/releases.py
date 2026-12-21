@@ -29,7 +29,6 @@ def of(name: str | None) -> pd.DataFrame:
 
 
 c = compare_groups(of(release), of(previous), None, None, now.iloc[:0])
-against = f"vs. {previous}" if previous else None
 with st.container(border=True):
     text, icon = ui.VERDICTS[c.verdict]
     text = text.format(before=previous) if previous else "The oldest release here"
@@ -41,18 +40,15 @@ with st.container(border=True):
     )
 tiles = st.columns(3)
 tiles[0].metric(
-    "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative), delta_description=against, border=True, height="stretch"
+    "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative), border=True, height="stretch"
 )
-stars = {}
-if previous:
-    note = "" if c.stars_clear else ", not a clear change"
-    stars = {"delta": f"{c.stars - c.stars_before:+.2f}{note}", "delta_color": "normal" if c.stars_clear else "off"}
-tiles[1].metric("Average rating", f"{c.stars:.2f}", **stars, delta_description=against, border=True, height="stretch")
+stars = ui.delta(c.stars - c.stars_before, c.stars_clear) if previous else {}
+tiles[1].metric("Average rating", f"{c.stars:.2f}", **stars, border=True, height="stretch")
 tiles[2].metric("Reviews", f"{c.reviews:,}", border=True, height="stretch")
 
 left, right = st.columns([11, 9])
 with left:
-    box, _ = ui.card("Is it a trend?", "Negative reviews by release, in the order people used them")
+    box, _ = ui.card("Is it a trend?", f"Negative reviews by release, oldest to newest. The dashed line is the average, {table['negative'].mean():.2%}.")
     with box:
         ui.chart(
             charts.trend(

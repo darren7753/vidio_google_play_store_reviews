@@ -55,7 +55,10 @@ name = data.TOPIC_LABELS[topic.name]
 st.subheader(name, anchor=False)
 left, right = st.columns([3, 2])
 with left:
-    box, _ = ui.card("Is it a trend?", f"Share of all reviews. {view.trend_name}")
+    box, _ = ui.card(
+        "Is it a trend?",
+        f"Share of all reviews. {view.trend_name}. The dashed line is the average, {trends[topic.name].mean():.2f}%.",
+    )
     with box:
         ui.chart(
             charts.trend(trends[topic.name], view.ticks, name, view.trend.index(view.now), number="%.2f%%", axis="{value}%"),

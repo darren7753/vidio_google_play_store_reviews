@@ -16,31 +16,27 @@ bad = data.negative(now)
 
 ui.verdict_card(reviews, view, c)
 
-against = view.versus if c.before else None
 tiles = st.columns(4)
 tiles[0].metric(
-    "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative), delta_description=against,
+    "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative),
     border=True, height="stretch", help="The share of all written reviews that Sahabat-AI reads as negative.",
 )  # fmt: skip
-stars = {}
-if c.stars_before is not None:
-    note = "" if c.stars_clear else ", not a clear change"
-    stars = {"delta": f"{c.stars - c.stars_before:+.2f}{note}", "delta_color": "normal" if c.stars_clear else "off"}
+stars = ui.delta(c.stars - c.stars_before, c.stars_clear) if c.stars_before is not None else {}
 tiles[1].metric(
-    "Average rating", f"{c.stars:.2f}", **stars, delta_description=against, border=True, height="stretch",
+    "Average rating", f"{c.stars:.2f}", **stars, border=True, height="stretch",
     help="Of written reviews. The store rating is higher because it also counts people who leave stars without "
     "writing anything.",
 )  # fmt: skip
 tiles[2].metric(
     "Reviews", f"{c.reviews:,}", ui.change(c.reviews, c.reviews_before or None), delta_color="off",
-    delta_description=against, border=True, height="stretch",
+    border=True, height="stretch",
 )  # fmt: skip
 hours = now["reply_hours"].median()
 hours_before = data.within(reviews, view.before)["reply_hours"].median() if c.before else float("nan")
 tiles[3].metric(
     "Vidio's typical reply time", "–" if pd.isna(hours) else f"{hours:.2f} h",
     None if pd.isna(hours - hours_before) else f"{hours - hours_before:+.2f} h", delta_color="off",
-    delta_description=against, border=True, height="stretch",
+    border=True, height="stretch",
     help=f"Half of the replies come faster than this. Vidio replied to {now['replied'].mean():.2%} of these reviews.",
 )  # fmt: skip
 
@@ -51,13 +47,15 @@ METRICS = {
 }
 left, right = st.columns([11, 9])
 with left:
-    box, controls = ui.card("Is it a trend?", view.trend_name)
-    metric = controls.segmented_control(
+    metric = st.session_state.get("metric") or "Negative reviews"
+    column, options = METRICS[metric]
+    values = data.trend(reviews, view)[column]
+    average = options["number"] % values.mean()
+    box, controls = ui.card("Is it a trend?", f"{view.trend_name}. The dashed line is the average, {average}.")
+    controls.segmented_control(
         "Metric", list(METRICS), default="Negative reviews", required=True, key="metric", label_visibility="collapsed"
     )
     with box:
-        column, options = METRICS[metric]
-        values = data.trend(reviews, view)[column]
         ui.chart(
             charts.trend(values, view.ticks, metric, view.trend.index(view.now), **options),
             f"{metric} over time, {view.trend_name.lower()}.",

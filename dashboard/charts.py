@@ -25,6 +25,7 @@ def trend(values: pd.Series, labels: list[str], name: str, picked: int, *, numbe
     source = pd.DataFrame({"date": labels, name: values.round(2).to_numpy()})
     source["Picked"] = [v if i == picked else None for i, v in enumerate(source[name])]
     average = float(values.mean())
+    dips = kind == "line" and picked > 0 and values.iloc[picked] < values.iloc[picked - 1]  # keep the label off the line
     base = {"name": name, "encode": {"x": "date", "y": name}}
     if kind == "bar":
         main = base | {"type": "bar", "barMaxWidth": 24, "itemStyle": {"color": color("soft"), "borderRadius": [4, 4, 0, 0]}}
@@ -36,7 +37,7 @@ def trend(values: pd.Series, labels: list[str], name: str, picked: int, *, numbe
     main["markLine"] = {
         "silent": True, "symbol": "none", "data": [{"yAxis": round(average, 2)}],
         "lineStyle": {"type": "dashed", "width": 1.5, "color": color("ink")},
-        "label": {"position": "insideStartBottom", "formatter": f"average {number % average}", "color": color("ink"), "fontSize": 11},
+        "label": {"show": False},
     }  # fmt: skip
     return {
         "dataset": {"source": source},
@@ -47,7 +48,7 @@ def trend(values: pd.Series, labels: list[str], name: str, picked: int, *, numbe
         "series": [
             main,
             dot | {"name": "Picked", "silent": True, "z": 5, "tooltip": {"show": False}, "encode": {"x": "date", "y": "Picked"},
-                   "label": {"show": True, "position": "top", "distance": 9, "formatter": number, "fontWeight": 700, "fontSize": 13, "color": color("text")}},
+                   "label": {"show": True, "position": "bottom" if dips else "top", "distance": 9, "formatter": number, "fontWeight": 700, "fontSize": 13, "color": color("text")}},
         ],
     }  # fmt: skip
 

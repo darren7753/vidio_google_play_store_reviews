@@ -58,7 +58,7 @@ def pick_period(page: Page, text: str) -> None:
 def still(mode: str, out: Path) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
-        size = {"width": 1360, "height": 1660}
+        size = {"width": 1360, "height": 1330}
         page = browser.new_context(viewport=size, color_scheme=mode, device_scale_factor=1.5).new_page()
         open_page(page, wait=5500)
         page.screenshot(path=out / f"overview-{mode}.png")
@@ -124,9 +124,11 @@ def demo(out: Path) -> None:
         pick_period(page, EXAMPLE_WEEK)
         page.evaluate(CURSOR, [*at, False])
         snap(14)
-        scroll(140, 280, 420)
-        snap(6)
-        click(*table_point(page, 45, 0), 3800, 14)
+        scroll(110, 220, 330)
+        snap(8)
+        scroll(150, 0)
+        read = page.get_by_role("button", name="Read 12 Dec").bounding_box()
+        click(read["x"] + 45, read["y"] + 12, 3800, 14)
         click(*table_point(page, 45, 2), 1800, 20)
         page.keyboard.press("Escape")
         page.wait_for_timeout(900)
@@ -134,7 +136,7 @@ def demo(out: Path) -> None:
         link = page.get_by_role("link", name="Topics").first.bounding_box()
         click(link["x"] + 40, link["y"] + 12, 4500, 12)
         click(*table_point(page, 17, 2), 2600, 10)
-        scroll(90, 180, 270, 360, 430)
+        scroll(90, 180, 270)
         snap(20)
         browser.close()
 

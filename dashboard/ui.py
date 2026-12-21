@@ -147,12 +147,16 @@ def verdict_card(reviews: pd.DataFrame, view: data.View, c: data.Comparison) -> 
                     show_reviews(day=day.date(), sentiments=["negative"])
 
 
+def delta(change: float, clear: bool, unit: str = "", color: str = "normal") -> dict:
+    """Arguments for st.metric: colored only when the change is more than chance."""
+    said = "a clear change" if clear else "not a clear change"
+    return {"delta": f"{change:+.2f}{unit}", "delta_color": color if clear else "off", "delta_description": said}
+
+
 def rate_delta(rate: data.Rate) -> dict:
-    """Colored only when the change is more than chance."""
     if rate.change is None:
         return {}
-    note = "" if rate.clear else ", not a clear change"
-    return {"delta": f"{rate.change:+.2f} pts{note}", "delta_color": "inverse" if rate.clear else "off"}
+    return delta(rate.change, rate.clear, " pts", "inverse")
 
 
 def topic_rows(c: data.Comparison) -> pd.DataFrame:
