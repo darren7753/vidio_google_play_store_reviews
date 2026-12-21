@@ -55,28 +55,45 @@ SENTIMENTS = [
     {"key": "neutral", "definition": "Pertanyaan, saran, atau campuran pujian dan keluhan yang seimbang"},
     {"key": "negative", "definition": "Penulis kecewa, marah, atau mengeluh"},
 ]
+NONE = {"key": "none", "definition": "Tidak ada topik lain yang disebut dengan jelas"}
 QUESTIONS = {
     "topic": ("Pilih SATU topik yang menjadi masalah atau pesan utama ulasan ini.", TOPICS),
     "sentiment": ("Pilih sentimen ulasan ini berdasarkan isi teksnya.", SENTIMENTS),
+    "extra": (
+        "Topik utama ulasan ini sudah dipilih. Pilih satu topik LAIN yang juga disebut dengan jelas "
+        "dalam ulasan, atau pilih bahwa tidak ada topik lain.",
+        [*TOPICS, NONE],
+    ),
 }
 
 SINCE = "2023-01-01"
 MIN_WORDS = 3
-LABEL_COLUMNS = ["review_id", "content_hash", "labeler", "topic", "topic_conf", "sentiment", "sentiment_conf"]
+MAX_EXTRA = 2  # topics besides the main one
+MIN_EXTRA_CONF = 0.7  # below this, extra topics are often wrong
+# Defined as opposites (paid but it doesn't work, or unhappy about paying), so
+# tagging both is nearly always a mistake.
+OPPOSITE = {"payment": "subscription", "subscription": "payment"}
+CONTEXT = 1536  # tokens per slot
+LABEL_COLUMNS = [
+    "review_id", "content_hash", "labeler", "topic", "topic_conf", "sentiment", "sentiment_conf",
+    "topic2", "topic2_conf", "topic3", "topic3_conf",
+]  # fmt: skip
 
 
-def build_prompt(question: str, review: str) -> str:
+def build_prompt(question: str, review: str, chosen: tuple[str, ...] = ()) -> str:
     """The review comes last so everything before it is computed only once."""
     ask, options = QUESTIONS[question]
     choices = "\n".join(
         f"{letter}. {o.get('label', o['key'])}: {o['definition']}"
         for letter, o in zip(string.ascii_uppercase, options)
     )
+    names = ", ".join(t["label"] for t in TOPICS if t["key"] in chosen)
+    already = f"\n\nTopik yang sudah dipilih: {names}" if chosen else ""
     # llama.cpp adds the start-of-text token itself.
     return (
         "<start_of_turn>user\n"
         f"Berikut ulasan pengguna aplikasi streaming Vidio di Google Play Store. {ask}\n\n"
-        f'{choices}\n\nJawab hanya dengan satu huruf.\n\nUlasan: """{review}"""'
+        f'{choices}\n\nJawab hanya dengan satu huruf.\n\nUlasan: """{review}"""{already}'
         "<end_of_turn>\n<start_of_turn>model\n"
     )
 
@@ -91,15 +108,15 @@ def content_hash(text: str) -> str:
     return hashlib.md5(text.encode()).hexdigest()[:12]
 
 
-def pick(question: str, top_logprobs: list[dict]) -> tuple[str, float]:
+def pick(question: str, top_logprobs: list[dict], exclude: tuple[str, ...] = ()) -> tuple[str, float]:
     """Best option and its share of the probability among the valid letters."""
     options = QUESTIONS[question][1]
-    letters = string.ascii_uppercase[: len(options)]
+    letters = [c for c, o in zip(string.ascii_uppercase, options) if o["key"] not in exclude]
     probs = {t["token"]: math.exp(t["logprob"]) for t in top_logprobs if t["token"] in letters}
     if not probs:
         raise ValueError(f"no valid answer among {[t['token'] for t in top_logprobs[:5]]}")
     best = max(probs, key=probs.get)
-    return options[letters.index(best)]["key"], round(probs[best] / sum(probs.values()), 4)
+    return options[string.ascii_uppercase.index(best)]["key"], round(probs[best] / sum(probs.values()), 4)
 
 
 def download(url: str, sha256: str) -> Path:
@@ -160,7 +177,7 @@ class Labeler:
         self.log = open(CACHE / "server.log", "w+")
         self.process = subprocess.Popen(
             [binary, "-m", model, "--port", str(self.port), "--host", "127.0.0.1",
-             "-c", str(2048 * slots), "-np", str(slots), "--no-webui",
+             "-c", str(CONTEXT * slots), "-np", str(slots), "--no-webui",
              "--swa-full",  # without this, Gemma 2 recomputes the instructions for every review
              "-ngl", "0" if self.build == "cpu" else "99"],
             env=env, stdout=self.log, stderr=subprocess.STDOUT,
@@ -189,9 +206,9 @@ class Labeler:
         self.process.wait(timeout=30)
         self.log.close()
 
-    def _ask(self, question: str, review: str, worker: int) -> tuple[str, float]:
+    def _ask(self, question: str, review: str, worker: int, chosen: tuple[str, ...] = ()) -> tuple[str, float]:
         body = {
-            "prompt": build_prompt(question, review),
+            "prompt": build_prompt(question, review, chosen),
             "n_predict": 1,
             "temperature": 0,
             "n_probs": 50,
@@ -203,7 +220,21 @@ class Labeler:
         )
         with urllib.request.urlopen(request, timeout=300) as response:
             answer = json.load(response)
-        return pick(question, answer["completion_probabilities"][0]["top_logprobs"])
+        # "Other" means no clear topic, so it can never be an extra one.
+        exclude = (*chosen, "other", *(OPPOSITE[c] for c in chosen if c in OPPOSITE)) if chosen else ()
+        return pick(question, answer["completion_probabilities"][0]["top_logprobs"], exclude)
+
+    def _label_one(self, review: str, worker: int) -> tuple:
+        topic = self._ask("topic", review, worker)
+        sentiment = self._ask("sentiment", review, worker)
+        extras: list[tuple[str, float]] = []
+        while topic[0] != "other" and len(extras) < MAX_EXTRA:
+            extra = self._ask("extra", review, worker, (topic[0], *(e[0] for e in extras)))
+            if extra[0] == "none" or extra[1] < MIN_EXTRA_CONF:
+                break
+            extras.append(extra)
+        extras += [(None, None)] * (MAX_EXTRA - len(extras))
+        return (*topic, *sentiment, *(value for extra in extras for value in extra))
 
     def label(self, reviews: pd.DataFrame) -> pd.DataFrame:
         """Label a frame with `review_id` and `content`."""
@@ -211,9 +242,7 @@ class Labeler:
 
         def run(worker: int) -> list[tuple]:
             return [
-                (rid, content_hash(text), LABELER)
-                + self._ask("topic", text, worker)
-                + self._ask("sentiment", text, worker)
+                (rid, content_hash(text), LABELER, *self._label_one(text, worker))
                 for rid, text in rows[worker :: self.workers]
             ]
 

@@ -30,6 +30,10 @@ LABEL_TYPES = {
     "topic_conf": "float32",
     "sentiment": "string",
     "sentiment_conf": "float32",
+    "topic2": "string",  # other topics the review clearly mentions, if any
+    "topic2_conf": "float32",
+    "topic3": "string",
+    "topic3_conf": "float32",
 }
 
 
@@ -43,8 +47,8 @@ def _load(folder: Path, types: dict[str, str]) -> pd.DataFrame:
     files = sorted(folder.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9].parquet"))
     if not files:
         return conform(pd.DataFrame(columns=list(types)), types)
-    df = duckdb.execute("select * from read_parquet(?)", [[str(f) for f in files]]).df()
-    return conform(df, types)
+    df = duckdb.execute("select * from read_parquet(?, union_by_name = true)", [[str(f) for f in files]]).df()
+    return conform(df.reindex(columns=list(types)), types)
 
 
 def load_reviews(data_dir: Path = DATA_DIR) -> pd.DataFrame:

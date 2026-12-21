@@ -1,11 +1,11 @@
 [
   {"key": "login", "label": "Login & OTP", "definition": "Masuk atau daftar akun, kode OTP, lupa password, verifikasi, batas jumlah perangkat"},
-  {"key": "payment", "label": "Payment", "definition": "Pembayaran gagal, saldo atau pulsa terpotong, sudah bayar tapi paket belum aktif, refund"},
-  {"key": "subscription", "label": "Subscription & price", "definition": "Keluhan harus berlangganan, harga mahal, isi paket tidak sesuai, harus bayar lagi untuk tayangan tertentu"},
+  {"key": "payment", "label": "Payment & access", "definition": "Uang, saldo, atau pulsa terpotong; pembayaran gagal; perpanjangan otomatis tanpa izin; refund; paket yang sudah dibeli tidak aktif, tidak terbaca, atau tetap tidak bisa dipakai menonton"},
+  {"key": "subscription", "label": "Subscription & price", "definition": "Harga mahal; keberatan karena harus berlangganan atau membayar; perlu paket tambahan untuk tayangan tertentu; isi atau batasan paket"},
   {"key": "ads", "label": "Ads", "definition": "Iklan terlalu banyak, terlalu lama, atau tetap muncul padahal sudah berlangganan"},
   {"key": "playback", "label": "Buffering & playback", "definition": "Buffering, lemot, patah-patah, video tidak bisa diputar, kualitas gambar atau suara buruk"},
   {"key": "crash", "label": "Crashes & app errors", "definition": "Aplikasi error, keluar sendiri, tidak bisa dibuka, layar hitam, masalah setelah update"},
-  {"key": "tv_casting", "label": "TV & casting", "definition": "Menonton lewat smart TV, Android TV, Chromecast, atau perangkat selain HP"},
+  {"key": "tv_casting", "label": "TV & casting", "definition": "Memakai aplikasi di perangkat smart TV, Android TV, atau Chromecast; bukan tentang siaran atau saluran TV"},
   {"key": "content", "label": "Content", "definition": "Ketersediaan film, serial, siaran TV, atau pertandingan; episode hilang; subtitle; permintaan tayangan"},
   {"key": "other", "label": "Other", "definition": "Pujian atau hinaan umum tanpa alasan jelas, layanan pelanggan, atau hal lain"}
 ]
