@@ -51,7 +51,7 @@ Findings up to 19 December 2026:
 ```mermaid
 flowchart LR
     GP["Google Play<br/>reviews and<br/>store stats"]
-    SC["GitHub Actions<br/>every day at 00:37<br/><b>scrape + upsert</b>"]
+    SC["GitHub Actions<br/>every night after 00:37<br/><b>scrape + upsert</b>"]
     REV[("<b>reviews</b><br/>one Parquet file<br/>per month")]
     LLM["Kaggle, free GPU<br/><b>Sahabat-AI 9B</b><br/>labels and summaries"]
     LAB[("<b>labels + summaries</b><br/>topics, sentiment,<br/>four answers")]
