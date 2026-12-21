@@ -27,14 +27,5 @@ with st.container(horizontal=True, vertical_alignment="center"):
         ui.freshness(data.last_full_day(data.data_version()))
         ui.about()
 
-st.segmented_control(
-    "Period",
-    list(data.PERIODS),
-    default=data.DEFAULT_PERIOD,
-    required=True,
-    key="period",
-    bind="query-params",
-    label_visibility="collapsed",
-)
-
+ui.pick_view()
 page.run()

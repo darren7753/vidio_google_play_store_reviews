@@ -6,17 +6,31 @@ import streamlit as st
 from dashboard import data, ui
 
 SHOWN = 1000
-NO_LABEL = "Not labeled"
-reviews, window = ui.current()
+NO_LABEL = "Not labeled yet"
+reviews, view = ui.current()
 
 day = st.session_state.get("r_day")
-rows = reviews[reviews["day"] == pd.Timestamp(day)] if day else data.within(reviews, window)
+SCOPES = {
+    "period": f"{view.now.name[0].upper()}{view.now.name[1:]}",
+    "trend": f"{view.trend_name[0].upper()}{view.trend_name[1:]}",
+    "all": "Since 2023",
+}
+scope = st.session_state.get("r_scope") or "period"
+if day:
+    rows = reviews[reviews["day"] == pd.Timestamp(day)]
+elif scope == "all":
+    rows = reviews
+else:
+    rows = data.within(reviews, view.now) if scope == "period" else data.within_trend(reviews, view)
 
 
 def clear_filters() -> None:
     for key, empty in {"r_q": "", "r_topics": [], "r_sentiments": [], "r_stars": [], "r_release": None, "r_day": None}.items():
         st.session_state[key] = empty
 
+
+if not day:
+    st.pills("Search in", list(SCOPES), default="period", required=True, format_func=SCOPES.get, key="r_scope")
 
 with st.container(horizontal=True, vertical_alignment="center"):
     query = st.text_input(
@@ -69,7 +83,7 @@ with st.container(horizontal=True, vertical_alignment="center"):
         )
 
 if rows.empty:
-    st.info("No reviews match. Try removing a filter or picking a longer period.", icon=":material/search_off:")
+    st.info("No reviews match. Try removing a filter or searching in more time.", icon=":material/search_off:")
     st.stop()
 
 page = rows.head(SHOWN).reset_index(drop=True)

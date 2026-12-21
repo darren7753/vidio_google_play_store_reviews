@@ -6,23 +6,23 @@ import streamlit as st
 from dashboard import charts, data, ui
 
 MIN_REVIEWS = 30
-reviews, window = ui.current()
-now = data.within(reviews, window)
+reviews, view = ui.current()
+now = data.within_trend(reviews, view)  # one week alone has too few reviews per release
 table = data.releases(now, MIN_REVIEWS)
 
 known = now["release"].notna().mean() if len(now) else 0
 st.caption(
-    f"Only releases with at least {MIN_REVIEWS} reviews in this period. Google Play reports the app version for "
+    f"Covers the {view.trend_name}, and only releases with at least {MIN_REVIEWS} reviews in that time. Google Play reports the app version for "
     f"{known:.2%} of these reviews; the rest are left out."
 )
 if table.empty:
-    st.info("No release has enough reviews in this period. Try a longer one.")
+    st.info("No release has enough reviews in this time. Try Weekly or longer.")
     st.stop()
 
 box, _ = ui.card("Average rating by release", "Oldest to newest, by when people were using them")
 with box:
     ui.chart(
-        charts.line(table["rating"], "Average rating", number="%.2f", y_min=1, y_max=5, labels=list(table.index)),
+        charts.line(table["rating"], list(table.index), "Average rating", number="%.2f", y_min=1, y_max=5),
         f"Average rating of {len(table)} releases; the newest, {table.index[-1]}, has {table['rating'].iloc[-1]:.2f}.",
     )
 
@@ -65,7 +65,7 @@ with left:
         help="Small releases swing a lot, so look for big differences only.",
     )  # fmt: skip
     if controls.button("Read reviews", icon=":material/arrow_forward:", type="tertiary"):
-        ui.show_reviews(release=release)
+        ui.show_reviews(release=release, scope="trend")
     with box:
         shares = pd.DataFrame({release: mix(release)})
         if previous:
@@ -74,7 +74,7 @@ with left:
         spec = charts.compare(shares, number="%.2f%%") if previous else charts.bars(shares[release], release, number="%.2f%%")
         ui.chart(spec, f"Complaints about {release}, led by {shares.index[0]}.", height=360)
 with right:
-    box, _ = ui.card("All releases", "In this period")
+    box, _ = ui.card("All releases", "In this time")
     with box:
         st.dataframe(
             table.iloc[::-1].reset_index().assign(negative=lambda d: d["negative"] * 100),

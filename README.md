@@ -119,9 +119,9 @@ The repo is public, so reviewer names, photos and even Vidio's replies (which gr
 
 ### Why Sahabat-AI
 
-The reviews are Indonesian, but not the kind in textbooks: *"lemoooot banget, tiap mau nonton tapi videonya ga mau ke putaran sma skali"*. [Sahabat-AI](https://huggingface.co/GoToCompany/gemma2-9b-cpt-sahabatai-v1-instruct) by GoTo and Indosat was trained for Indonesian, Javanese and Sundanese, and it's open, so I can run it myself.
+The reviews are Indonesian, but not the kind in textbooks: *"lemoooot banget, tiap mau nonton tapi videonya ga mau ke putaran sma skali"*. [Sahabat-AI](https://huggingface.co/GoToCompany/gemma2-9b-cpt-sahabatai-v1-instruct) was made for this: it's an open model for Indonesian, Javanese and Sundanese, started by **GoTo Group** (the company behind Gojek and Tokopedia) and **Indosat Ooredoo Hutchison**, and developed by GoTo with **AI Singapore**. Because it's open, I can run it myself.
 
-For every review since 2023 with 3 words or more, it picks:
+For every review since 2023, even a single "mantap", it picks:
 
 - the **sentiment**: positive, neutral or negative
 - **one main topic** out of nine, from *Payment & access* to *Ads*
@@ -199,7 +199,7 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
 
 Some choices behind it:
 
-- **Every point covers the same number of days.** "12 months" is 13 blocks of 4 weeks, not calendar months, so a half-finished month never looks like a drop.
+- **Unfinished periods are compared fairly.** You can look at a day, an ISO week, a quarter or a year. If it isn't over yet, it's compared with the same number of days of the one before, so it never looks like a drop.
 - **"Unusual" has a definition.** A day is flagged when it has at least twice its usual number of negative reviews *and* is well outside the normal range of the eight weeks before.
 - **Colors have fixed jobs.** Vidio's red is for buttons and links, blue is for ordinary numbers, and green, yellow and red only ever mean good, neutral and bad. It works in light and dark mode.
 
@@ -228,6 +228,12 @@ labeling/        notebooks, and the app for labeling by hand
 dashboard/       data, charts and the four pages
 data/            reviews, labels and store stats, updated every day
 ```
+
+## Credits
+
+- **[Gemma2 9B CPT Sahabat-AI v1 Instruct](https://huggingface.co/GoToCompany/gemma2-9b-cpt-sahabatai-v1-instruct)** reads the reviews. Sahabat-AI was co-initiated by PT GoTo Gojek Tokopedia Tbk and Indosat Ooredoo Hutchison, and this model was developed by PT GoTo Gojek Tokopedia Tbk and [AI Singapore](https://aisingapore.org/). It builds on Google's Gemma 2 and is used under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms).
+- **[gmonsoon](https://huggingface.co/gmonsoon/gemma2-9b-cpt-sahabatai-v1-instruct-GGUF)** made the compressed GGUF version, and **[llama.cpp](https://github.com/ggml-org/llama.cpp)** runs it.
+- **[google-play-scraper](https://github.com/JoMingyu/google-play-scraper)** by JoMingyu collects the reviews.
 
 ## What's next
 
