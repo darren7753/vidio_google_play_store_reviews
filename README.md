@@ -189,7 +189,7 @@ flowchart LR
 - **Counting finds the story.** When I asked it to sum up a whole week, I got the same bland "people complained about buffering" almost every time. Now code first finds the words that are suddenly everywhere, and it reads the reviews behind them. That's how it knows about matches like Persija vs Arema.
 - **There's always a fallback.** If no text passes after six tries, or the numbers change later, the page shows the plain facts instead.
 
-My first version of these checks only looked at numbers and names, and reading the texts showed that wasn't enough: it called a change that could be chance "significant", and once said that a whole day's negative reviews were all about buffering. Both are now rejected.
+My first version of these checks only looked at numbers and names, and reading the texts showed that wasn't enough. It called a change that could be chance "significant", called a drop in negative reviews "worse", and gave a whole day's negative reviews to one topic. All of these are now rejected. In the first full run, **1,716 of 1,724 periods** ended up with a text that passes.
 
 It can still misread a review, so the dashboard says that these texts are written by AI and can be wrong.
 
