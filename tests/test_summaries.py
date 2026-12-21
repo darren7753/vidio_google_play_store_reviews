@@ -79,6 +79,9 @@ def test_a_correct_text_passes():
         (2, "60.00%", "80.00%", "3: unknown number 80.00"),  # right number, wrong question
         (3, "Byon Combat 3", "Byon Combat 4", "4: unknown number 4"),
         (3, "Byon Combat 3", "the Liverpool match", "4: unknown name Liverpool"),
+        (0, "80.00%", "80.00", "1: no unit after 80.00"),
+        (0, "It got worse", "It got worse today", "1: says today"),
+        (3, "Reviewers said", "About Payment & access, reviewers said", "4: repeats a topic name"),
     ],
 )
 def test_wrong_texts_are_rejected(line, old, new, reason):
@@ -109,3 +112,58 @@ def test_every_period_with_other_numbers_is_written_again_newest_first(tmp_path)
     edited = df.assign(day=df["day"].where(df["review_id"] != "0", pd.Timestamp("2026-12-02")))
     again = {(j.period.grain, j.period.start) for j in summaries.pending(edited, done, told, date(2026, 12, 13))}
     assert ("Daily", date(2026, 12, 1)) in again and ("Yearly", date(2026, 1, 1)) not in again
+
+
+def small_change():
+    c = metrics.overall(metrics.Comparison(**(C.__dict__ | {"negative": metrics.Rate("negative", 27, 80.0, 70.0, False)})))
+    return summaries.Job(NOW, BEFORE, ((c,), *FOUND[1:]), (STORY,))
+
+
+@pytest.mark.parametrize(
+    "line,reason",
+    [
+        ("Negative reviews were up 10.00 pp to 80.00%, within the normal ups and downs.", None),
+        ("Negative reviews rose sharply to 80.00%, within the normal ups and downs.", "1: says sharply about a change that could be chance"),
+        ("Negative reviews were up 10.00 pp to 80.00%.", "1: leaves out that it could be chance"),
+    ],
+)
+def test_a_change_that_could_be_chance_is_not_called_big(line, reason):
+    assert summaries.problem([line, *GOOD[1:]], small_change()) == reason
+
+
+def test_the_first_period_is_not_compared():
+    first = summaries.Job(NOW, None, ((metrics.Fact("80.00% of 45 reviews were negative.", (metrics.Number("80.00", "negative"),)),), *FOUND[1:]), (STORY,))
+    assert summaries.problem(["80.00% of reviews were negative.", *GOOD[1:]], first) is None
+    assert summaries.problem(["It was worse than usual: 80.00% of reviews were negative.", *GOOD[1:]], first) == "1: compares with nothing"
+
+
+def test_dates_of_the_period_are_not_unknown_numbers():
+    for day in ("7 December 2026", "13 Dec", "December 7, 2026"):
+        assert summaries.problem([f"On {day}, " + GOOD[0].replace("It got worse", "it got worse"), *GOOD[1:]], JOB) is None
+    assert summaries.problem([GOOD[0].replace("week 49", "14 December"), *GOOD[1:]], JOB) == "1: unknown number 14"
+
+
+def test_numbers_belong_to_the_topic_before_them_and_days_to_no_topic():
+    ads, content = "Ads (17.27% of reviews, up 5.73 pp)", "Content (7.17% of reviews, down 4.37 pp)"
+    numbers = [metrics.Number("17.27", "topic", topic="Ads"), metrics.Number("5.73", "topic", True, "Ads")]
+    numbers += [metrics.Number("7.17", "topic", topic="Content"), metrics.Number("4.37", "topic", False, "Content"), metrics.Number("69", "day")]
+    fact = (metrics.Fact("", tuple(numbers)),)
+    assert summaries.line_problem(f"More people complained about {ads}, fewer about {content} and Login & OTP.", fact, "") is None
+    assert summaries.line_problem(f"Fewer people complained about {content.replace('7.17', '17.27')}.", fact, "") == "wrong words around 17.27"
+    assert summaries.line_problem("One day had 69 negative reviews.", fact, "") is None
+    assert summaries.line_problem("One day, 69 negative reviews mentioned this issue.", fact, "") == "wrong words around 69"
+
+
+def test_a_rejected_text_is_sent_back_with_the_reason():
+    class Model:
+        prompts = []
+
+        def complete(self, body):
+            self.prompts.append(body["prompt"])
+            text = GOOD if len(self.prompts) > 1 else [GOOD[0].replace("80.00", "81.00"), *GOOD[1:]]
+            return {"content": "\n".join(f"{i}: {t}" for i, t in enumerate(text, 1))}
+
+    model = Model()
+    text, failed = summaries.write(model, JOB)
+    assert text == "\n".join(GOOD) and len(failed) == 1
+    assert "unknown number 81.00" not in model.prompts[0] and "unknown number 81.00" in model.prompts[1]

@@ -182,9 +182,14 @@ class Number:
     """A number as written, and what the words around it must agree with."""
 
     text: str
-    kind: str  # "negative", "topic" or "other"
+    kind: str  # "negative", "topic", "day" (negative reviews on one day) or "other"
     up: bool | None = None  # for changes: did it go up?
     topic: str | None = None  # label of the topic it belongs to
+
+    @property
+    def unit(self) -> str:
+        """What has to follow it in a text."""
+        return " pp" if self.up is not None else "%" if self.kind in ("negative", "topic") else ""
 
 
 @dataclass(frozen=True)
@@ -271,7 +276,7 @@ def facts(c: Comparison) -> list[Fact]:
     if len(c.unusual) and c.period.grain != "Daily":
         worst = c.unusual.loc[c.unusual["negative"].idxmax()]
         many, usual, day = f"{worst['negative']}", f"{worst['usual']:.2f}", f"{worst['day'].day} {worst['day']:%b}"
-        numbers = [Number(many, "other"), Number(usual, "other"), Number(str(worst["day"].day), "other")]
+        numbers = [Number(many, "day"), Number(usual, "day"), Number(str(worst["day"].day), "other")]
         text = f"{day} stood out, with {many} negative reviews instead of the usual {usual}."
         if len(c.unusual) > 1:
             text = f"{len(c.unusual)} days stood out. The worst was {day}, with {many} negative reviews instead of the usual {usual}."

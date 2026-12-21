@@ -37,19 +37,24 @@ Facts for each question (all correct):
 4. What are people saying? {voices}
 
 Answer the four questions in plain English, on exactly four lines that start with "1:", "2:", "3:" and "4:".
-- One or two short sentences per line. Start with the answer itself.
+- One or two short sentences per line, at most 50 words. Start with the answer itself.
 - For 1, 2 and 3, use only the facts of that question. Copy numbers exactly, with all decimals and units. "pp" means \
 percentage points. Never calculate, round or add a number.
-- If a change is within the normal ups and downs, say there is no clear change.
-- For 4, say in your own words what reviewers described. Name a match, show or event if they do. No numbers.
+- If a change is within the normal ups and downs, say there is no clear change, and don't call it big or significant.
+- If there is no earlier period in the facts, don't compare. Never write "today" or "yesterday".
+- A number of negative reviews on one day is about all complaints together, not about one topic.
+- For 4, say in your own words what went wrong for reviewers. Name a match, show or event if they do. No numbers, and \
+don't repeat the topic names from 3.
 - These are complaints, not proven facts, so write "reviewers said" or "people complained".
 - Don't guess causes, don't give advice, and don't use quotes or formatting."""
 WRITER = "sahabat-ai-9b-" + hashlib.sha256((MODEL[1] + PROMPT).encode()).hexdigest()[:8]
 
 UP = r"\b(up|more|rose|rise|risen|rising|increas\w*|higher|grew|grown|growth|gained?|climb\w*|jump\w*|worse\w*)\b"
 DOWN = r"\b(down|fewer|less|fell|fall\w*|drop\w*|decreas\w*|declin\w*|lower\w*|shrank|better|improv\w*)\b"
+STRONG = r"\b(significant\w*|sharp\w*|large|big|huge|much|dramatic\w*|strong\w*|substantial\w*|considerabl\w*|major)\b"
 LABELS = sorted(metrics.TOPIC_LABELS.values(), key=len, reverse=True)
 KNOWN = stories.KNOWN | {w.casefold() for label in LABELS for w in re.findall(r"\w+", label)} | {
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
     "reviewers", "people", "sahabat-ai", "yes", "no", "wi-fi", "internet",
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "january", "february", "march",
     "april", "june", "july", "august", "september", "october", "november", "december", "q1", "q2", "q3", "q4",
@@ -83,19 +88,38 @@ def _nearest(pattern: str, sentence: str, at: int) -> str | None:
     return min(found)[1] if found else None
 
 
-def _fits(number: Number, sentence: str, start: int, end: int) -> bool:
+def _fits(number: Number, sentence: str, start: int, end: int, before: str = "") -> bool:
+    """Do the words around a number say what it is? `before` is the text in front of the sentence."""
     around = sentence[max(0, start - 70) : end + 70].casefold()
-    if number.kind == "negative" and ("negative" not in sentence.casefold() or _nearest("negative|positive", sentence, start) == "positive"):
+    about = _nearest("negative|positive", sentence, start) or _nearest("negative|positive", before, len(before))
+    if number.kind in ("negative", "day") and (about or "").casefold() != "negative":
         return False
+    if number.kind == "day" and re.search(rf"{'|'.join(map(re.escape, LABELS))}|issue|problem|mention", sentence, re.I):
+        return False  # a day's negative reviews are about everything, not one topic
     if number.topic:
-        near = _nearest("|".join(re.escape(t) for t in LABELS), sentence, start)
-        if near and near.casefold() != number.topic.casefold():
+        # "Ads (17.27% of reviews, up 5.73 pp) and Content (...)": a number belongs to the topic before it.
+        found = list(re.finditer("|".join(map(re.escape, LABELS)), sentence, re.I))
+        earlier = [m for m in found if m.end() <= start]
+        near = earlier[-1] if earlier else found[0] if found else None
+        if near and near.group().casefold() != number.topic.casefold():
             return False
     if number.up is not None:
         direction = _nearest(f"{UP}|{DOWN}", around, min(70, start))
         if direction is None or bool(re.fullmatch(UP, direction, re.I)) != number.up:
             return False
     return True
+
+
+def _without_dates(line: str, job: Job) -> str:
+    """Hides the dates of the period and the one before, so only real numbers are left to check."""
+    dates = set()
+    for period in filter(None, (job.period, job.before)):
+        for d in (period.start, period.end):
+            for day in (f"{d.day} {d:%B}", f"{d.day} {d:%b}", f"{d:%B} {d.day}", f"{d:%b} {d.day}"):
+                dates |= {day, f"{day} {d.year}", f"{day}, {d.year}"}
+            dates.add(str(d.year))
+    pattern = "|".join(re.escape(d) for d in sorted(dates, key=len, reverse=True))
+    return re.sub(rf"(?<![\w.,])(?:{pattern})(?![\w%]|[.,]\d| pp)", lambda m: "x" * len(m.group()), line)
 
 
 def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
@@ -106,7 +130,9 @@ def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
     if re.search(r"[*#•\"“”]", line):
         return "has formatting"
     numbers = [n for f in facts for n in f.numbers]
+    at = 0
     for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", line):
+        at = line.index(sentence, at)
         for m in re.finditer(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", sentence):
             value = m.group().rstrip(",")
             matches = [n for n in numbers if n.text == value]
@@ -115,8 +141,10 @@ def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
                 if named and f"{named.group(1)} {value}".casefold() in given:
                     continue  # part of a name or date, such as Byon Combat 3 or week 49
                 return f"unknown number {value}"
-            if not any(_fits(n, sentence, m.start(), m.end()) for n in matches):
+            if not any(_fits(n, sentence, m.start(), m.end(), line[:at]) for n in matches):
                 return f"wrong words around {value}"
+            if all(n.unit for n in matches) and not any(sentence[m.end() :].startswith(n.unit) for n in matches):
+                return f"no unit after {value}"
         for word in re.findall(r"[^\W\d_][\w'’-]*", sentence)[1:]:
             plain = re.sub(r"['’]s$", "", word).casefold()
             if word[0].isupper() and plain not in KNOWN and plain not in given and stories.SAME.get(plain, plain) not in given:
@@ -129,7 +157,7 @@ def split(text: str) -> list[str]:
     lines = [re.match(r"\s*([1-4])\s*[:.)]\s*(.+)", row) for row in text.strip().splitlines() if row.strip()]
     if len(lines) != 4 or not all(lines) or [m.group(1) for m in lines] != ["1", "2", "3", "4"]:
         return []
-    return [" ".join(m.group(2).split()) for m in lines]
+    return [re.sub(r" percentage points?\b", " pp", " ".join(m.group(2).split())) for m in lines]
 
 
 def problem(lines: list[str], job: Job) -> str | None:
@@ -140,11 +168,25 @@ def problem(lines: list[str], job: Job) -> str | None:
     for at, line in enumerate(lines):
         facts = job.answers[at] if at < 3 else ()
         given = " ".join([*names, *(f.sentence for f in facts), *(job.voices if at == 3 else ())]).casefold()
-        if reason := line_problem(line, facts, given):
+        if reason := line_problem(_without_dates(line, job), facts, given):
             return f"{at + 1}: {reason}"
-    share = job.answers[0][0].numbers[0].text
+        if word := re.search(r"\b(today|yesterday|tonight|tomorrow)\b", line, re.I):
+            return f"{at + 1}: says {word.group()}"
+    first = job.answers[0][0]
+    share = first.numbers[0].text
     if share not in lines[0]:
         return f"1: left out {share}"
+    if job.before is None and re.search(rf"{UP}|{DOWN}|\b(usual|average|normal|than)\b", lines[0], re.I):
+        return "1: compares with nothing"
+    if "normal ups and downs" in first.sentence:
+        if word := re.search(STRONG, lines[0], re.I):
+            return f"1: says {word.group()} about a change that could be chance"
+        if not re.search(r"normal|no clear|not a clear|chance", lines[0], re.I):
+            return "1: leaves out that it could be chance"
+    if any(f.sentence.startswith("No single complaint") for f in job.answers[2]) and re.search(r"\b(more|fewer) people\b", lines[2], re.I):
+        return "3: says a complaint changed"
+    if re.search(r"\w & \w", lines[3]):
+        return "4: repeats a topic name"
     trend = job.answers[1][0].sentence
     if trend.startswith("No,") and not re.search(r"steady|stable|\bno\b|\bnot\b|similar|same|unchanged", lines[1], re.I):
         return "2: says there is a trend"
@@ -176,7 +218,7 @@ def make_job(df: pd.DataFrame, told: pd.DataFrame, periods: list[Period], period
         about = bad[(bad["topic"] == topic) & (bad["content"].str.split().str.len() >= 4)]
         order = about["review_id"].map(lambda i: hashlib.md5(i.encode()).hexdigest()).sort_values().index
         texts = [" ".join(t.split())[:180] for t in about.loc[order, "content"].head(5)]
-        voices += [f"About {metrics.TOPIC_LABELS[topic]}: {t}" for t in texts]
+        voices += [f"A review: {t}" for t in texts]
     return Job(period, before, found, tuple(voices), words)
 
 
@@ -202,11 +244,11 @@ def write(model: Labeler, job: Job, slot: int = 0) -> tuple[str | None, list[str
     voices = "\n" + "\n".join(f"- {v}" for v in job.voices) if job.voices else "Nobody described a problem in this period."
     compare = f", compared with {job.before.compared_name}" if job.before else ""
     prompt = PROMPT.format(period=job.period.label, compare=compare, better=better, trend=trend, behind=behind, voices=voices)
-    failed = []
+    failed, again = [], ""
     for attempt in range(TRIES):
         answer = model.complete(
             {
-                "prompt": f"<start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n",
+                "prompt": f"<start_of_turn>user\n{prompt}<end_of_turn>\n<start_of_turn>model\n{again}",
                 "n_predict": 380,
                 "temperature": 0.2 * attempt,
                 "seed": attempt,
@@ -219,6 +261,10 @@ def write(model: Labeler, job: Job, slot: int = 0) -> tuple[str | None, list[str
         if reason is None:
             return "\n".join(lines), failed
         failed.append(f"{reason} | {answer['content'].strip()}")
+        again = (
+            f"{answer['content'].strip()}<end_of_turn>\n<start_of_turn>user\nThat can't be used. Problem in line {reason}. "
+            "Fix it using only the facts, and write all four lines again.<end_of_turn>\n<start_of_turn>model\n"
+        )
     return None, failed
 
 
