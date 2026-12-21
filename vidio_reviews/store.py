@@ -21,18 +21,37 @@ REVIEW_TYPES = {
     "replied_at": "datetime64[us]",  # UTC
 }
 
+LABEL_TYPES = {
+    "review_id": "string",
+    "created_at": "datetime64[us]",
+    "content_hash": "string",  # tells us when an edited review needs a new label
+    "labeler": "string",
+    "topic": "string",
+    "topic_conf": "float32",
+    "sentiment": "string",
+    "sentiment_conf": "float32",
+}
 
-def conform(df: pd.DataFrame) -> pd.DataFrame:
+
+def conform(df: pd.DataFrame, types: dict[str, str] = REVIEW_TYPES) -> pd.DataFrame:
     """Keep only the schema's columns, with fixed types."""
-    return df[list(REVIEW_TYPES)].astype(REVIEW_TYPES)
+    return df[list(types)].astype(types)
+
+
+def _load(folder: Path, types: dict[str, str]) -> pd.DataFrame:
+    files = sorted(folder.glob("*.parquet"))
+    if not files:
+        return conform(pd.DataFrame(columns=list(types)), types)
+    df = duckdb.execute("select * from read_parquet(?)", [[str(f) for f in files]]).df()
+    return conform(df, types)
 
 
 def load_reviews(data_dir: Path = DATA_DIR) -> pd.DataFrame:
-    files = sorted((data_dir / "reviews").glob("*.parquet"))
-    if not files:
-        return conform(pd.DataFrame(columns=list(REVIEW_TYPES)))
-    df = duckdb.execute("select * from read_parquet(?)", [[str(f) for f in files]]).df()
-    return conform(df)
+    return _load(data_dir / "reviews", REVIEW_TYPES)
+
+
+def load_labels(data_dir: Path = DATA_DIR) -> pd.DataFrame:
+    return _load(data_dir / "labels", LABEL_TYPES)
 
 
 def _sorted(df: pd.DataFrame) -> pd.DataFrame:
@@ -40,12 +59,19 @@ def _sorted(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def upsert_reviews(incoming: pd.DataFrame, data_dir: Path = DATA_DIR) -> dict[str, int]:
-    """Insert new reviews and replace changed ones, rewriting only affected months."""
-    existing = load_reviews(data_dir)
-    incoming = conform(incoming).drop_duplicates("review_id", keep="last")
+    return _upsert(incoming, data_dir / "reviews", REVIEW_TYPES)
+
+
+def upsert_labels(incoming: pd.DataFrame, data_dir: Path = DATA_DIR) -> dict[str, int]:
+    return _upsert(incoming, data_dir / "labels", LABEL_TYPES)
+
+
+def _upsert(incoming: pd.DataFrame, folder: Path, types: dict[str, str]) -> dict[str, int]:
+    """Insert new rows and replace changed ones, rewriting only affected months."""
+    existing = _load(folder, types)
+    incoming = conform(incoming, types).drop_duplicates("review_id", keep="last")
     merged = pd.concat([existing, incoming]).drop_duplicates("review_id", keep="last")
 
-    folder = data_dir / "reviews"
     folder.mkdir(parents=True, exist_ok=True)
     old = dict(list(existing.groupby(existing["created_at"].dt.strftime("%Y-%m"))))
     new = dict(list(merged.groupby(merged["created_at"].dt.strftime("%Y-%m"))))

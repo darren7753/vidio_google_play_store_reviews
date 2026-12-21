@@ -1,121 +1,55 @@
-"""Pick the reviews to label and build the self-contained Colab/Kaggle notebook.
+"""Build the self-contained notebook that labels every review still waiting.
 
     uv run python -m labeling.build
+
+After importing partial results, run this again to get a notebook with only the
+reviews that are left.
 """
 
 import base64
 import gzip
+import hashlib
 import json
 from pathlib import Path
 
-import duckdb
 import pandas as pd
 
-from vidio_reviews.store import DATA_DIR
+from vidio_reviews import label, store
 
 HERE = Path(__file__).resolve().parent
+GOLD = HERE / "gold_reviews.csv"
 GOLD_SIZE = 300
-# Mostly recent complaints, because that is what the daily model will see, plus
-# older and positive reviews so it also learns those.
-STRATA = [  # (from 2023 on, 3 stars or fewer, how many)
-    (True, True, 2650),
-    (False, True, 1325),
-    (True, False, 795),
-    (False, False, 530),
-]
-
-
-def sample() -> pd.DataFrame:
-    """Same reviews every time: ordered by a hash instead of drawn at random."""
-    parts = [
-        duckdb.execute(
-            r"""
-            select review_id, content from (
-                select *, row_number() over (partition by lower(trim(content)) order by review_id) copy
-                from read_parquet(?)
-                where len(string_split_regex(trim(content), '\s+')) >= 3
-                  and created_at < '2026-12-20'
-            )
-            where copy = 1 and (created_at >= '2023-01-01') = ? and (score <= 3) = ?
-            order by md5(review_id) limit ?
-            """,
-            [str(DATA_DIR / "reviews/*.parquet"), *stratum],
-        ).df()
-        for stratum in STRATA
-    ]
-    return pd.concat(parts).sample(frac=1, random_state=7).reset_index(drop=True)
-
-
-def cell(kind: str, source: str) -> dict:
-    out = {"cell_type": kind, "metadata": {}, "source": source.strip().splitlines(keepends=True)}
-    return out | ({"outputs": [], "execution_count": None} if kind == "code" else {})
-
 
 INTRO = """
 # Label Vidio reviews with Sahabat-AI
 
-**Colab:** Runtime → Change runtime type → **T4 GPU**, then Runtime → **Run all**. Keep the tab open.
-**Kaggle:** Settings → Accelerator → **GPU T4 x2** and Internet **on**, then Run All.
+In Colab: Runtime → Change runtime type → **T4 GPU**, then Runtime → **Run all**. Keep the tab open.
 
-The reviews are already inside this notebook (text only, no names). At the end it downloads
-`sahabat_labels.csv`; put that file in the project's `labeling/` folder.
-
-If it stops halfway, run all cells again: it continues from the last save as long as the session is alive.
-"""
-
-INSTALL = "%pip install -q transformers==5.27.1 accelerate==1.16.0 bitsandbytes==0.51.0"
-
-LOAD = """
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-
-MODEL = "GoToCompany/gemma2-9b-cpt-sahabatai-v1-instruct"
-
-def load_model(dtype):
-    assert torch.cuda.is_available(), "No GPU: choose T4 GPU in the runtime settings, then run again"
-    return AutoModelForCausalLM.from_pretrained(
-        MODEL,
-        device_map={"": 0},
-        dtype=dtype,
-        attn_implementation="eager",
-        quantization_config=BitsAndBytesConfig(
-            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=dtype
-        ),
-    ).eval()
-
-tokenizer = AutoTokenizer.from_pretrained(MODEL)
-model = load_model(torch.float16)
+The reviews are already inside this notebook (text only, no names). It saves to `sahabat_labels.csv`
+as it goes and downloads that file at the end. If it stops early, run all cells again to continue.
+If the session is about to end, download the file from the Files panel: partial results are useful too.
 """
 
 CHECK = """
-import gc
+import shutil
+from vidio_reviews import label
 
-EXAMPLES = [
-    ("kode otp tidak pernah masuk, jadi tidak bisa login", "login", "negative"),
-    ("sudah bayar pakai dana tapi paket belum aktif, uang saya hilang", "payment", "negative"),
-    ("iklannya kebanyakan, tiap 5 menit muncul iklan", "ads", "negative"),
-    ("nonton bola buffering terus padahal wifi kencang", "playback", "negative"),
-    ("aplikasi keluar sendiri terus setelah diupdate", "crash", "negative"),
-    ("aplikasinya bagus sekali, mantap, sukses terus", "other", "positive"),
-]
-texts = [e[0] for e in EXAMPLES]
+assert shutil.which("nvidia-smi"), "No GPU: choose T4 GPU in the runtime settings, then run again"
+labeler = label.Labeler().__enter__()
 
-def try_examples():
-    return (classify(model, tokenizer, "topic", TOPICS, texts),
-            classify(model, tokenizer, "sentiment", SENTIMENTS, texts))
-
-try:
-    topics, sentiments = try_examples()
-except FloatingPointError:
-    print("float16 is not stable here, reloading with bfloat16 (slower)")
-    del model; gc.collect(); torch.cuda.empty_cache()
-    model = load_model(torch.bfloat16)
-    topics, sentiments = try_examples()
-
-for (text, want_t, want_s), t, s in zip(EXAMPLES, topics, sentiments):
-    print("OK " if (t[0], s[0]) == (want_t, want_s) else "?? ", t, s, "|", text)
-right = sum(t[0] == e[1] for e, t in zip(EXAMPLES, topics))
-print(f"{right}/6 topics as expected" + ("" if right >= 4 else ". That is low: stop here and check before the full run"))
+EXAMPLES = {
+    "kode otp tidak pernah masuk, jadi tidak bisa login": "login",
+    "sudah bayar pakai dana tapi paket belum aktif": "payment",
+    "iklannya kebanyakan, tiap 5 menit muncul iklan": "ads",
+    "nonton bola buffering terus padahal wifi kencang": "playback",
+    "aplikasi keluar sendiri terus setelah diupdate": "crash",
+    "aplikasinya bagus sekali, mantap, sukses terus": "other",
+}
+result = labeler.label(pd.DataFrame({"review_id": list(EXAMPLES), "content": list(EXAMPLES)}))
+right = result.topic == result.review_id.map(EXAMPLES)
+display(result[["review_id", "topic", "topic_conf", "sentiment", "sentiment_conf"]])
+print(f"{right.sum()}/6 topics as expected")
+assert right.sum() >= 4, "Too many wrong answers: stop here and share this output"
 """
 
 RUN = """
@@ -123,55 +57,78 @@ import time
 from pathlib import Path
 
 OUT = Path("sahabat_labels.csv")
-BATCH = 16
-rows = pd.read_csv(OUT).to_dict("records") if OUT.exists() else []
-done = {r["review_id"] for r in rows}
-todo = reviews[~reviews.review_id.isin(done)]
-print(f"{len(done)} done, {len(todo)} to go")
+CHUNK = 200
+saved = [pd.read_csv(OUT)] if OUT.exists() else []
+todo = reviews[~reviews.review_id.isin(saved[0].review_id)] if saved else reviews
+print(f"{len(reviews) - len(todo)} done, {len(todo)} to go")
 
 start = time.time()
-for i in range(0, len(todo), BATCH):
-    part = todo.iloc[i : i + BATCH]
-    texts = part.content.tolist()
-    topic = classify(model, tokenizer, "topic", TOPICS, texts)
-    sentiment = classify(model, tokenizer, "sentiment", SENTIMENTS, texts)
-    rows += [
-        {"review_id": r, "topic": t[0], "topic_conf": t[1], "sentiment": s[0], "sentiment_conf": s[1]}
-        for r, t, s in zip(part.review_id, topic, sentiment)
-    ]
-    finished = i + len(part)
-    if (i // BATCH) % 10 == 0 or finished == len(todo):
-        pd.DataFrame(rows).to_csv(OUT, index=False)
-        left = (time.time() - start) / finished * (len(todo) - finished) / 60
-        print(f"{finished}/{len(todo)}, about {left:.0f} min left")
+for i in range(0, len(todo), CHUNK):
+    saved.append(labeler.label(todo.iloc[i : i + CHUNK]))
+    pd.concat(saved).to_csv(OUT, index=False)
+    finished = min(i + CHUNK, len(todo))
+    if (i // CHUNK) % 5 == 0 or finished == len(todo):
+        pace = (time.time() - start) / finished
+        print(f"{finished}/{len(todo)}, {pace:.2f}s per review, about {pace * (len(todo) - finished) / 60:.0f} min left")
 """
 
 FINISH = """
 labels = pd.read_csv(OUT)
 assert set(labels.review_id) == set(reviews.review_id), "not finished: run the previous cell again"
+labeler.__exit__()
 display(labels.topic.value_counts(), labels.sentiment.value_counts())
-print("median topic confidence:", labels.topic_conf.median())
 try:
     from google.colab import files
     files.download(str(OUT))
 except ImportError:
-    print("Kaggle: download sahabat_labels.csv from the Output panel on the right")
+    print("Saved to", OUT.resolve())
 """
 
 
-def notebook(reviews: pd.DataFrame) -> dict:
-    packed = base64.b85encode(gzip.compress(reviews.to_csv(index=False).encode(), mtime=0)).decode()
-    topics = json.loads((HERE / "topics.json").read_text())
-    data = (
-        "import base64, gzip, io\nimport pandas as pd\n\n"
-        f"TOPICS = {json.dumps(topics, ensure_ascii=False, indent=1)}\n"
-        f"PACKED = {packed!r}\n"
-        "reviews = pd.read_csv(io.BytesIO(gzip.decompress(base64.b85decode(PACKED))), keep_default_na=False)\n"
+def pack(text: str) -> str:
+    return base64.b85encode(gzip.compress(text.encode(), mtime=0)).decode()
+
+
+def setup(reviews: pd.DataFrame) -> str:
+    """A cell that recreates the project's labeling code and the reviews."""
+    package = Path(label.__file__).parent
+    files = {f"vidio_reviews/{n}": pack((package / n).read_text(encoding="utf-8")) for n in ("label.py", "topics.json")}
+    return (
+        "import base64, gzip, io, os\nimport pandas as pd\n\n"
+        "unpack = lambda text: gzip.decompress(base64.b85decode(text)).decode()\n"
+        "os.makedirs('vidio_reviews', exist_ok=True)\n"
+        f"for name, text in {files!r}.items():\n"
+        "    with open(name, 'w', encoding='utf-8') as f:\n        f.write(unpack(text))\n"
+        f"reviews = pd.read_csv(io.StringIO(unpack({pack(reviews.to_csv(index=False))!r})), keep_default_na=False)\n"
         "print(len(reviews), 'reviews')"
     )
-    code = [INSTALL, data, (HERE / "score.py").read_text(), LOAD, CHECK, RUN, FINISH]
-    return {
-        "cells": [cell("markdown", INTRO), *(cell("code", c) for c in code)],
+
+
+def cell(kind: str, source: str) -> dict:
+    out = {"cell_type": kind, "metadata": {}, "source": source.strip().splitlines(keepends=True)}
+    return out | ({"outputs": [], "execution_count": None} if kind == "code" else {})
+
+
+def pick_gold(reviews: pd.DataFrame) -> pd.DataFrame:
+    """A fixed random sample of distinct reviews; ordering by a hash keeps it repeatable."""
+    order = reviews["review_id"].map(lambda i: hashlib.md5(i.encode()).hexdigest())
+    text = reviews["content"].str.strip().str.lower()
+    return reviews.assign(order=order, text=text).sort_values("order").drop_duplicates("text").head(GOLD_SIZE)
+
+
+def main() -> None:
+    reviews = store.load_reviews()
+    if not GOLD.exists():  # never replace a set that may already be labeled
+        pick_gold(label.eligible(reviews))[["review_id", "content"]].to_csv(GOLD, index=False)
+    gold = pd.read_csv(GOLD)["review_id"]
+
+    todo = label.pending(reviews, store.load_labels())
+    # Hand-labeled reviews go first, so accuracy can be checked early.
+    todo = pd.concat([todo[todo["review_id"].isin(gold)], todo[~todo["review_id"].isin(gold)]])
+    cells = [cell("markdown", INTRO)]
+    cells += [cell("code", c) for c in (setup(todo[["review_id", "content"]]), CHECK, RUN, FINISH)]
+    notebook = {
+        "cells": cells,
         "metadata": {
             "accelerator": "GPU",
             "colab": {"gpuType": "T4", "provenance": []},
@@ -180,15 +137,9 @@ def notebook(reviews: pd.DataFrame) -> dict:
         "nbformat": 4,
         "nbformat_minor": 0,
     }
-
-
-def main() -> None:
-    reviews = sample()
-    # The hand-labeled reviews go first, so the model can be judged early.
-    reviews.head(GOLD_SIZE).to_csv(HERE / "gold_reviews.csv", index=False)
     path = HERE / "sahabat_ai_labeling.ipynb"
-    path.write_text(json.dumps(notebook(reviews), ensure_ascii=False, indent=1) + "\n")
-    print(f"{len(reviews)} reviews, {GOLD_SIZE} to label by hand, notebook {path.stat().st_size / 1e6:.2f} MB")
+    path.write_text(json.dumps(notebook, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(todo)} reviews to label, notebook {path.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

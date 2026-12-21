@@ -12,7 +12,7 @@ import streamlit as st
 HERE = Path(__file__).resolve().parent
 LABELS = HERE / "gold_labels.csv"
 COLUMNS = ["review_id", "topic", "sentiment"]
-TOPICS = json.loads((HERE / "topics.json").read_text())
+TOPICS = json.loads((HERE.parent / "vidio_reviews" / "topics.json").read_text())
 SENTIMENTS = [("positive", "Positive", "q"), ("neutral", "Neutral", "w"), ("negative", "Negative", "e")]
 
 st.set_page_config(page_title="Label Vidio reviews", page_icon=":material/label:")
