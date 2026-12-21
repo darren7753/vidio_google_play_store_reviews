@@ -1,55 +1,239 @@
-<a name="readme-top"></a>
+<div align="center">
 
-<h1>Analyzing Vidio's Google Play Store Reviews</h1>
+# Vidio Google Play Reviews
 
-<p align="center">
-    <a href="https://darren7753-vidio-google-play-store-reviews-dashboard-iajwpn.streamlit.app/" target="_blank">
-        <img src="https://static.streamlit.io/badges/streamlit_badge_black_white.svg" alt="Open in Streamlit">
-    </a>
-</p>
+**What 284,000 reviews say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model, and shown in a live dashboard.**
 
-<p align="center">
-    <img src="https://raw.githubusercontent.com/darren7753/vidio_google_play_store_reviews/main/Thumbnail.png" alt="Thumbnail">
-</p>
+[![Open the dashboard](https://img.shields.io/badge/open-the%20dashboard-E3052D?logo=streamlit&logoColor=white)](https://vidioreviews.streamlit.app/)
+[![Update reviews](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml)
+[![Tests](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/tests.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/tests.yml)
 
-<h2>🔍 Introduction</h2>
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
+![DuckDB](https://img.shields.io/badge/query-DuckDB-FFF000?logo=duckdb&logoColor=black)
+![Parquet](https://img.shields.io/badge/storage-Parquet-50ABF1?logo=apacheparquet&logoColor=white)
+![Sahabat-AI](https://img.shields.io/badge/LLM-Sahabat--AI%209B-FFB200?logo=huggingface&logoColor=black)
+![llama.cpp](https://img.shields.io/badge/inference-llama.cpp-555)
+![Kaggle](https://img.shields.io/badge/GPU-Kaggle-20BEFF?logo=kaggle&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/schedule-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
+![Streamlit](https://img.shields.io/badge/dashboard-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 
-Welcome to my GitHub repository for **Analyzing Vidio's Google Play Store Reviews**. For those who may be unfamiliar, [Vidio](https://www.vidio.com/) is an Indonesian streaming platform and the largest OTT (over-the-top) service in the country. The purpose of this project is to delve into public sentiment regarding Vidio and gain valuable insights. One of the methods I employed was analyzing reviews from sources like the Google Play Store.
+<img src="docs/media/demo.gif" alt="From a day with unusually many complaints to the reviews behind it, then to the Ads topic" width="900">
 
-This project involves the following steps: scraping all the reviews from the Google Play Store using the **google-play-scraper** library, implementing topic modeling to categorize the reviews under specific topics with the assistance of the **GPT-3.5 Turbo** model, storing the acquired reviews in a database, and presenting them through a **Streamlit** dashboard. This entire process is automated using **GitHub Actions**. More details will be shared in the following section.
+</div>
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+## Why I built it
 
-<h2>🚶‍♂️ Walkthrough</h2>
+[Vidio](https://www.vidio.com/) is one of Indonesia's biggest streaming apps, and I interned there. Its Google Play page says **4.39 stars**. But people who take the time to *write* something give it **2.60** on average, and I wanted to know what they were trying to say.
 
-<h3>📲 Scraping the Reviews from the Google Play Store</h3>
+I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitHub switched the schedule off for inactivity, and I left it there. In December 2026 I rebuilt it from scratch, with three rules: **it runs by itself, it costs nothing, and it doesn't depend on a paid API.**
 
-The first task was to acquire the data for analysis, specifically the reviews of Vidio. Fortunately, there is a Python library called **google-play-scraper** that simplifies the process of scraping reviews from the Google Play Store for any app. Initially, I scraped all available reviews up until the time of initiating this project. Subsequently, I programmed the script to scrape 5000 reviews daily and filtered out the reviews collected on the previous day.
+| | 2023 | 2026 |
+|---|---|---|
+| **Who reads the reviews** | GPT-3.5 Turbo, paid per token | Sahabat-AI 9B, an open Indonesian model on a free GPU |
+| **Time for the full history** | About 22 hours for 20,707 reviews, including translation | **3 hours 40 minutes for 37,142** |
+| **Storage** | MongoDB Atlas, fully reloaded every run | Parquet files in this repo, queried with DuckDB |
+| **If a call fails** | Silently saved as "Others" | Nothing is saved, and the next run tries again |
+| **Edited reviews** | Never noticed | Found, updated and labeled again |
 
-<h3>📊 Implementing Topic Modeling on the Reviews</h3>
+## What the reviews say
 
-This stage constitutes the core of the project. Simply collecting the reviews alone does not provide substantial value. To gain deeper insights, I implemented topic modeling specifically on negative and neutral reviews. The objective was to better comprehend the common complaints users have about Vidio with the aim of utilizing the findings for future improvements.
+Findings up to 19 December 2026:
 
-Initially, I attempted to use LDA (Latent Dirichlet Allocation) for topic modeling. However, it proved to be highly inaccurate, resulting in numerous misclassifications. This issue appeared to be attributed to the language aspect. Many language-related techniques excel in English, but not in Indonesian, which is not as widely supported. Moreover, the presence of Indonesian slangs and various typographical variations further complicated the matter.
+- **Paying and still not being able to watch** was the biggest complaint of 2025, at 24.50% of negative reviews, up from 15.25% in 2023. It's a much bigger problem than the price itself (9.69%).
+- **Complaints about ads are back.** They fell from 22.73% to 13.94% between 2023 and 2025, then rose to 20.77% in 2026. On 19 August 2026, three out of four negative reviews were about ads.
+- **Live sport is where it breaks.** On 21 October 2026 there were 85 negative reviews instead of the usual 10. **65 of them came between 20:00 and 21:00**, and several of them mention the Persija match that was on.
+- **The drop in ratings started in 2022.** Written reviews averaged close to 4 stars from 2016 to 2021, and hit a low of 1.99 in December 2022, during the World Cup.
 
-Consequently, I decided to employ one of OpenAI's models, given their extensive training on large datasets. I opted for the **GPT-3.5 Turbo** model, which requires a fee, but is relatively affordable. The cost amounts to approximately $0.002 per 1000 tokens or around 750 words. The results were significantly better than those obtained using LDA, though not entirely perfect. Further fine-tuning could be considered, but that will be a task for future endeavors.
+## The big picture
 
-<h3>💾 Stroring the Reviews in a Database</h3>
+```mermaid
+flowchart LR
+    GP["Google Play<br/>reviews and<br/>store stats"]
+    SC["GitHub Actions<br/>every day at 00:37<br/><b>scrape + upsert</b>"]
+    REV[("<b>reviews</b><br/>one Parquet file<br/>per month")]
+    LLM["Kaggle, free GPU<br/><b>Sahabat-AI 9B</b><br/>labels what's new"]
+    LAB[("<b>labels</b><br/>topics, sentiment,<br/>confidence")]
+    DB["<b>DuckDB</b><br/>joins and<br/>queries"]
+    APP["<b>Streamlit</b><br/>dashboard"]
 
-Once the reviews were obtained, the next step involved storing them. One option was to utilize Google BigQuery, which is widely used. However, after careful consideration, I decided to use **MongoDB Atlas**. It offers a free plan that allows for storage of up to 5 GB, which proved to be more than sufficient in this case. It is worth noting that using MongoDB entails a slightly different querying approach compared to SQL, as MongoDB is a NoSQL database.
+    GP --> SC --> REV --> LLM --> LAB --> DB --> APP
+    REV --> DB
 
-<h3>📈 Creating a Streamlit Dashboard</h3>
+    classDef ext fill:#f1f1f1,stroke:#777,color:#222
+    classDef job fill:#fff4e0,stroke:#e08a00,color:#222
+    classDef ml fill:#ece8ff,stroke:#6410cf,color:#222
+    classDef data fill:#e6f0ff,stroke:#0060af,color:#222
+    classDef app fill:#ffe5ea,stroke:#e3052d,color:#222
+    class GP ext
+    class SC job
+    class LLM ml
+    class REV,LAB,DB data
+    class APP app
+```
 
-To present the findings in an organized and visually appealing manner, I integrated the **MongoDB Atlas** database with a **Streamlit** dashboard. **Streamlit** proved to be an ideal choice, as it offered customization options and supported various Python libraries, including Plotly, which was utilized to generate interactive plots in this project.
+There's no server and no database to look after. The data lives in Git, so every daily change is a commit I can read, compare or undo.
 
-<h3>⚙️ Automating the Entire Process</h3>
+## The data pipeline
 
-With all the components in place, the remaining task was to automate the entire process on a daily basis. Manually repeating these steps every day was not feasible. Fortunately, there are several automation options available, with **GitHub Actions** being one of them. I configured **GitHub Actions** to execute the project workflow daily at 9 AM UTC+7.
+### Collecting
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+A run reads backwards from the newest review until it reaches what's already stored, and always re-reads at least the latest 2,000. That's how it catches edits and late replies, not only new reviews.
 
-<h2>🎯 Conclusion</h2>
+If Google stops sending pages too early, the run **fails instead of saving what it has**. Saving half a result would leave a hole that no later run could see.
 
-This project demonstrates the utilization of topic modeling to analyze app reviews. While numerous techniques exist, employing GPT proves to be a viable choice, particularly for languages other than English. It is my hope that this repository serves as a valuable reference for those undertaking similar tasks in the future. Thank you for reading!
+### Storing
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+```mermaid
+flowchart LR
+    IN["Scraped<br/>review"] --> Q1{"New or<br/>changed?"}
+    Q1 -- "no" --> SKIP["Write nothing"]
+    Q1 -- "yes" --> UPD["Rewrite its month<br/><i>or two, if an edit<br/>moved its date</i>"]
+    UPD --> Q2{"New<br/>text?"}
+    Q2 -- "no" --> KEEP["Keep its label"]
+    Q2 -- "yes" --> TODO["Send to<br/>Sahabat-AI"]
+
+    classDef inflow fill:#e3f6e8,stroke:#2e9d4f,color:#222
+    classDef box fill:#fff4e0,stroke:#e08a00,color:#222
+    classDef data fill:#e6f0ff,stroke:#0060af,color:#222
+    classDef ml fill:#ece8ff,stroke:#6410cf,color:#222
+    class IN inflow
+    class Q1,Q2 box
+    class SKIP,UPD,KEEP data
+    class TODO ml
+```
+
+One Parquet file per month means a normal day only touches one or two small files. All 284,000 reviews fit in about 17 MB.
+
+### Things I learned from the data
+
+- **Google Play shows reviews about 24 hours late.** At any moment, the newest review available was about a day old. So the latest *full* day is always **the day before yesterday**, and the dashboard stops there. Otherwise every chart would end in a fake drop. Google doesn't document this; it's what I observed.
+- **The old data had two time zones.** My first scrape ran on a laptop in Jakarta and later ones on servers in UTC, in the same column. I compared 5,544 old reviews with the live store and found the exact point where it changed: 23 March 2023, 12:25.
+- **An edited review moves in time.** Google changes its date to the day of the edit, so it can jump to another month.
+- **The version isn't always there.** About 28% of recent reviews don't say which app version they came from, so the release page says how many it can use.
+
+### Privacy
+
+The repo is public, so reviewer names, photos and even Vidio's replies (which greet people by name) are never stored. Only the review, its stars and its dates are.
+
+## The machine learning
+
+### Why Sahabat-AI
+
+The reviews are Indonesian, but not the kind in textbooks: *"lemoooot banget, tiap mau nonton tapi videonya ga mau ke putaran sma skali"*. [Sahabat-AI](https://huggingface.co/GoToCompany/gemma2-9b-cpt-sahabatai-v1-instruct) by GoTo and Indosat was trained for Indonesian, Javanese and Sundanese, and it's open, so I can run it myself.
+
+For every review since 2023 with 3 words or more, it picks:
+
+- the **sentiment**: positive, neutral or negative
+- **one main topic** out of nine, from *Payment & access* to *Ads*
+- **up to two other topics**, but only when it's at least 70% sure
+
+### It never writes a word
+
+Asking a language model to write an answer is slow, and you have to hope it sticks to the format. In 2023, more than 1,100 of GPT's answers came back in the wrong format.
+
+So this one doesn't write anything. Each topic is a letter, and I read **how likely the model thinks each letter is** as its next word:
+
+```mermaid
+flowchart LR
+    P["Instructions + 9 topics<br/><i>the same for every review,<br/>computed once</i>"] --> M["Sahabat-AI 9B"]
+    R["The review<br/><i>'kenapa suka bgt ngelag,<br/>terlalu banyak iklan...'</i>"] --> M
+    M --> L["How likely is each letter?<br/><b>E: 92%</b>"]
+    L --> T["Main topic<br/><b>Buffering & playback</b>"]
+    T --> A["Ask again:<br/>any other topic?"]
+    A --> E["<b>Ads 99%</b><br/>above 70%, so keep it"]
+
+    classDef inp fill:#f1f1f1,stroke:#777,color:#222
+    classDef ml fill:#ece8ff,stroke:#6410cf,color:#222
+    classDef out fill:#ffe5ea,stroke:#e3052d,color:#222
+    class P,R inp
+    class M,L,A ml
+    class T,E out
+```
+
+That gives three things for free: **no answer to parse**, **a confidence for every label**, and **speed**. Putting the review at the *end* of the prompt also means the long instructions are only computed once, which made it 4× faster in my tests, with the same labels.
+
+### Fixing my own mistake
+
+The first full run looked fine until a closer look at the labels. *"I paid but I still can't watch"* kept landing in **Subscription & price**, next to people who just find it expensive. Those are very different problems.
+
+I rewrote the two topics, tested them on 200 reviews, and labeled everything again. **2,746 reviews moved from Subscription to Payment**, and what had looked like a small topic turned out to be the biggest complaint of 2025.
+
+### Bigger wasn't better
+
+I also tested GoTo's newer 27B model on the same 200 reviews:
+
+| | Sahabat-AI 9B | GoTo-AI 27B |
+|---|---|---|
+| "I paid but can't watch" | Sometimes misses it | **Better** |
+| Short, vague reviews | **Usually "Other"** | Often invents a problem |
+| Main topics it was ≥99% sure of | 15% | 97%, even when wrong |
+| Seconds per review | **About 0.4** | About 1.1 |
+
+The 27B is almost always completely sure of itself, so its confidence says nothing and the 70% rule stops working. With this setup, the 9B is the better tool.
+
+> [!NOTE]
+> **The labels are a guide, not the truth.** Samples were checked by eye, but the accuracy hasn't been measured yet, so I don't claim a number. A set of 300 reviews and a small app to label them by hand ([`labeling/app.py`](labeling/app.py)) are ready for that.
+
+## The dashboard
+
+**[vidioreviews.streamlit.app](https://vidioreviews.streamlit.app/)**
+
+<table>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-dark.webp"><img src="docs/media/overview-light.webp" alt="Overview page with the average rating, sentiment over time, top complaints and unusual days"></picture></td>
+    <td width="50%"><img src="docs/media/topics.webp" alt="Topics page with every topic's share, change and trend, and a closer look at Ads"></td>
+  </tr>
+  <tr>
+    <td><b>Overview.</b> Rating, sentiment and top complaints, plus the days when something went wrong. One click opens the reviews from that day.</td>
+    <td><b>Topics.</b> How big each complaint is and whether it's growing. Pick one to see its trend, what else comes up with it, and what people say.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/releases.webp" alt="Releases page in dark mode, comparing complaints between two app versions"></td>
+    <td><img src="docs/media/reviews.webp" alt="Reviews page with a search, and one review open with its labels and confidence"></td>
+  </tr>
+  <tr>
+    <td><b>Releases.</b> Was the new version received better or worse than the one before, and what did people complain about?</td>
+    <td><b>Reviews.</b> Search and filter the real reviews. Each one shows what Sahabat-AI thought of it, and how sure it was.</td>
+  </tr>
+</table>
+
+Some choices behind it:
+
+- **Every point covers the same number of days.** "12 months" is 13 blocks of 4 weeks, not calendar months, so a half-finished month never looks like a drop.
+- **"Unusual" has a definition.** A day is flagged when it has at least twice its usual number of negative reviews *and* is well outside the normal range of the eight weeks before.
+- **Vidio's own colors**, taken from its website and checked for color blindness, in light and dark mode.
+
+## Run it yourself
+
+You need [uv](https://docs.astral.sh/uv/). The data is already in the repo.
+
+```bash
+git clone https://github.com/darren7753/vidio_google_play_store_reviews
+cd vidio_google_play_store_reviews
+uv run streamlit run streamlit_app.py
+```
+
+| Command | What it does |
+|---|---|
+| `uv run python -m vidio_reviews.update` | Collect new and edited reviews |
+| `uv run python -m scripts.label_on_kaggle` | Label new reviews on Kaggle (needs a Kaggle login, and your own username in the script) |
+| `uv run pytest` | Run the tests |
+
+To label the full history, open [`labeling/sahabat_ai_labeling.ipynb`](labeling/sahabat_ai_labeling.ipynb) on Kaggle with a T4 GPU. The exact code of my last full run is in [`labeling/kaggle_full_run.ipynb`](labeling/kaggle_full_run.ipynb).
+
+```text
+vidio_reviews/   scraping, storage and labeling
+scripts/         the daily Kaggle run, and the one-off import of the 2023 data
+labeling/        notebooks, and the app for labeling by hand
+dashboard/       data, charts and the four pages
+data/            reviews, labels and store stats, updated every day
+```
+
+## What's next
+
+- Measure the labels against 300 reviews labeled by hand
+- A short weekly summary, written by Sahabat-AI
+
+---
+
+<sub>A personal project, not affiliated with or endorsed by Vidio. Reviews belong to the people who wrote them. The Vidio name and logo belong to their owner.</sub>
