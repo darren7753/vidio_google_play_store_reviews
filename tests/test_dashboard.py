@@ -92,3 +92,11 @@ def test_trend_follows_the_picked_grain_and_includes_the_picked_period(grain):
         assert picked in view.trend
         assert {p.grain for p in view.trend} == {grain}
         assert len(view.trend) == min(data.GRAINS[grain], len(periods))
+
+
+def test_months_sit_between_weeks_and_quarters():
+    assert list(data.GRAINS) == ["Daily", "Weekly", "Monthly", "Quarterly", "Yearly"]
+    periods = data.all_periods("Monthly", END)
+    view = data.make_view(periods, periods[-1])
+    assert (periods[0].label, view.now.label, view.versus) == ("Jan 2023", "Dec 2026, so far", "vs. the same days of Nov 2026")
+    assert (view.before.start, view.before.end) == (date(2026, 11, 1), date(2026, 11, 19))

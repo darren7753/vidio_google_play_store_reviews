@@ -1,4 +1,4 @@
-"""Days, ISO weeks, quarters and years, shared by the dashboard and the summaries."""
+"""Days, ISO weeks, months, quarters and years, shared by the dashboard and the summaries."""
 
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -16,7 +16,7 @@ def last_full_day(scraped_on: str) -> date:
     return date.fromisoformat(scraped_on) - timedelta(DELAY_DAYS)
 
 
-FREQ = {"Daily": "D", "Weekly": "W-SUN", "Quarterly": "Q", "Yearly": "Y"}
+FREQ = {"Daily": "D", "Weekly": "W-SUN", "Monthly": "M", "Quarterly": "Q", "Yearly": "Y"}
 
 
 def _day(day: date) -> str:
@@ -25,7 +25,7 @@ def _day(day: date) -> str:
 
 @dataclass(frozen=True)
 class Period:
-    """A day, ISO week (Monday to Sunday), quarter or year. `end` is the last day with data."""
+    """A day, ISO week (Monday to Sunday), month, quarter or year. `end` is the last day with data."""
 
     grain: str
     start: date
@@ -43,6 +43,8 @@ class Period:
             return f"{_day(self.start)} {self.start.year}"
         if self.grain == "Weekly":
             return f"week {self.start.isocalendar().week}"
+        if self.grain == "Monthly":
+            return f"{self.start:%b %Y}"
         if self.grain == "Quarterly":
             return f"Q{(self.start.month + 2) // 3} {self.start.year}"
         return str(self.start.year)

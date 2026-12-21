@@ -112,7 +112,7 @@ VERDICTS = {
 
 def headline(c: data.Comparison) -> str:
     text, icon = VERDICTS[c.verdict]
-    grain = {"Daily": "day", "Weekly": "full week", "Quarterly": "quarter", "Yearly": "year"}[c.period.grain]
+    grain = {"Daily": "day", "Weekly": "full week", "Monthly": "month", "Quarterly": "quarter", "Yearly": "year"}[c.period.grain]
     text = text.format(before=c.before.compared_name if c.before else "", grain=grain)
     worse = [t for t in c.movers() if t.change > 0]
     better = [t for t in c.movers() if t.change < 0]

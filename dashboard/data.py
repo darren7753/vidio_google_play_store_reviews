@@ -30,7 +30,7 @@ from vidio_reviews.store import DATA_DIR
 SENTIMENTS = {"positive": "Positive", "neutral": "Neutral", "negative": "Negative"}
 
 # How many periods the trends show: enough to see a pattern, few enough to read.
-GRAINS = {"Daily": 30, "Weekly": 26, "Quarterly": 16, "Yearly": 10}
+GRAINS = {"Daily": 30, "Weekly": 26, "Monthly": 24, "Quarterly": 16, "Yearly": 10}
 DEFAULT_GRAIN = "Weekly"
 RELEASE_DAYS = 365
 
@@ -53,7 +53,7 @@ class View:
 
     @property
     def trend_name(self) -> str:
-        unit = {"Daily": "day", "Weekly": "ISO week", "Quarterly": "quarter", "Yearly": "year"}[self.now.grain]
+        unit = {"Daily": "day", "Weekly": "ISO week", "Monthly": "month", "Quarterly": "quarter", "Yearly": "year"}[self.now.grain]
         return f"By {unit}, last {len(self.trend)}"
 
     @property

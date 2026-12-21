@@ -23,7 +23,7 @@ from vidio_reviews.periods import Period, all_periods, compared_with
 
 TRIES = 5
 SLOTS = 2
-RECENT = {"Daily": 21, "Weekly": 6, "Quarterly": 2, "Yearly": 2}  # periods the daily job looks at
+RECENT = {"Daily": 21, "Weekly": 6, "Monthly": 3, "Quarterly": 2, "Yearly": 2}  # periods the daily job looks at
 
 PROMPT = """You write the short summary at the top of a dashboard about Google Play reviews of Vidio, an Indonesian \
 streaming app. It covers {period}.
@@ -130,7 +130,7 @@ def make_job(df: pd.DataFrame, told: pd.DataFrame, period: Period, before: Perio
     if compared is None:
         return None
     first, found = metrics.overall(compared), metrics.facts(compared)
-    if period.grain in ("Quarterly", "Yearly"):
+    if period.grain in ("Monthly", "Quarterly", "Yearly"):
         weeks = told[(told["grain"] == "Weekly") & (told["start"] >= pd.Timestamp(period.start))]
         weeks = weeks[weeks["start"] + pd.Timedelta(days=6) <= pd.Timestamp(period.end)].nlargest(3, "mentions").sort_values("start")
         lines = [f"- In the week of {s.day} {s:%b}: {t}" for s, t in zip(weeks["start"], weeks["text"])]
