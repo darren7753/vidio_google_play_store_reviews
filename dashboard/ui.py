@@ -9,7 +9,7 @@ from dashboard import data
 
 REPO = "https://github.com/darren7753/vidio_google_play_store_reviews"
 REVIEWS_PAGE = "dashboard/pages/reviews.py"
-SENTIMENT_COLORS = {"positive": "blue", "neutral": "gray", "negative": "red"}
+SENTIMENT_COLORS = {"positive": "yellow", "neutral": "gray", "negative": "red"}
 CHART_HEIGHT = 300
 
 

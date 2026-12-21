@@ -4,14 +4,14 @@
 
 **What 284,000 reviews say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model, and shown in a live dashboard.**
 
-[![Open the dashboard](https://img.shields.io/badge/open-the%20dashboard-E3052D?logo=streamlit&logoColor=white)](https://vidioreviews.streamlit.app/)
+[![Open the dashboard](https://img.shields.io/badge/open-the%20dashboard-FC0F3A?logo=streamlit&logoColor=white)](https://vidioreviews.streamlit.app/)
 [![Update reviews](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml)
 [![Tests](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/tests.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/tests.yml)
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/query-DuckDB-FFF000?logo=duckdb&logoColor=black)
 ![Parquet](https://img.shields.io/badge/storage-Parquet-50ABF1?logo=apacheparquet&logoColor=white)
-![Sahabat-AI](https://img.shields.io/badge/LLM-Sahabat--AI%209B-FFB200?logo=huggingface&logoColor=black)
+![Sahabat-AI](https://img.shields.io/badge/LLM-Sahabat--AI%209B-FFB23E?logo=huggingface&logoColor=black)
 ![llama.cpp](https://img.shields.io/badge/inference-llama.cpp-555)
 ![Kaggle](https://img.shields.io/badge/GPU-Kaggle-20BEFF?logo=kaggle&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/schedule-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
@@ -63,7 +63,7 @@ flowchart LR
     classDef job fill:#fff4e0,stroke:#e08a00,color:#222
     classDef ml fill:#ece8ff,stroke:#6410cf,color:#222
     classDef data fill:#e6f0ff,stroke:#0060af,color:#222
-    classDef app fill:#ffe5ea,stroke:#e3052d,color:#222
+    classDef app fill:#ffe5ea,stroke:#fc0f3a,color:#222
     class GP ext
     class SC job
     class LLM ml
@@ -144,7 +144,7 @@ flowchart LR
 
     classDef inp fill:#f1f1f1,stroke:#777,color:#222
     classDef ml fill:#ece8ff,stroke:#6410cf,color:#222
-    classDef out fill:#ffe5ea,stroke:#e3052d,color:#222
+    classDef out fill:#ffe5ea,stroke:#fc0f3a,color:#222
     class P,R inp
     class M,L,A ml
     class T,E out
@@ -201,7 +201,7 @@ Some choices behind it:
 
 - **Every point covers the same number of days.** "12 months" is 13 blocks of 4 weeks, not calendar months, so a half-finished month never looks like a drop.
 - **"Unusual" has a definition.** A day is flagged when it has at least twice its usual number of negative reviews *and* is well outside the normal range of the eight weeks before.
-- **Vidio's own colors**, taken from its website and checked for color blindness, in light and dark mode.
+- **Vidio's own colors.** Red for negative and yellow for positive, which stay distinct for color-blind people, in light and dark mode.
 
 ## Run it yourself
 

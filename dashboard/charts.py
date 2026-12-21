@@ -4,8 +4,8 @@ import pandas as pd
 import streamlit as st
 
 COLORS = {
-    "light": {"positive": "#348BF4", "neutral": "#C7CBD4", "negative": "#ED203F", "muted": "#C7CBD4", "surface": "#FFFFFF"},
-    "dark": {"positive": "#348BF4", "neutral": "#525861", "negative": "#FD1B44", "muted": "#525861", "surface": "#0F0F10"},
+    "light": {"positive": "#FFB23E", "neutral": "#A5A2A4", "negative": "#FC0F3A", "muted": "#C9C6C7", "surface": "#FFFFFF"},
+    "dark": {"positive": "#FFB23E", "neutral": "#5F5C5E", "negative": "#FC0F3A", "muted": "#5F5C5E", "surface": "#0F0F10"},
 }  # fmt: skip
 GRID = {"left": 4, "right": 16, "top": 12, "bottom": 4, "containLabel": True}
 LEGEND = {"top": 0, "left": 0, "icon": "roundRect", "itemWidth": 10, "itemHeight": 10}
