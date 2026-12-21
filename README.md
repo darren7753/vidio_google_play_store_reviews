@@ -16,6 +16,7 @@
 ![Kaggle](https://img.shields.io/badge/GPU-Kaggle-20BEFF?logo=kaggle&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/schedule-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/dashboard-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 <img src="docs/media/demo.gif" alt="From a day with unusually many complaints to the reviews behind it, then to the Ads topic" width="900">
 
@@ -240,6 +241,8 @@ data/            reviews, labels and store stats, updated every day
 - Measure the labels against 300 reviews labeled by hand
 - A short weekly summary, written by Sahabat-AI
 
----
+## License
 
-<sub>A personal project, not affiliated with or endorsed by Vidio. Reviews belong to the people who wrote them. The Vidio name and logo belong to their owner.</sub>
+The code is under the [MIT License](LICENSE), © 2023-2026 Mathew Darren Kusuma. That doesn't cover the reviews, which belong to the people who wrote them, the Vidio name and logo, which belong to their owner, or Sahabat-AI, which has its own terms.
+
+<sub>A personal project, not affiliated with or endorsed by Vidio.</sub>
