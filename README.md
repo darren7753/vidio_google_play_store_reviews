@@ -190,7 +190,7 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
     <td width="50%"><img src="docs/media/topics.webp" alt="Topics page with every topic's share, change and trend, and a closer look at Ads"></td>
   </tr>
   <tr>
-    <td><b>Overview.</b> Any day, ISO week, quarter or year in four questions: is it better or worse, is it a trend, what is behind it, and what are people saying?</td>
+    <td><b>Overview.</b> Any day, ISO week, month, quarter or year in four questions: is it better or worse, is it a trend, what is behind it, and what are people saying?</td>
     <td><b>Topics.</b> One complaint at a time: how common it is, where it's going, what else comes up with it, and what people say.</td>
   </tr>
   <tr>
@@ -207,7 +207,7 @@ Some choices behind it:
 
 - **It knows noise from news.** Of the last 120 weekly changes in the negative share, 99 were small enough to be chance. So a change only gets a color when it's bigger than chance alone would produce 19 times out of 20. My first design painted every wobble red or green.
 - **The parts add up.** Each complaint is measured as a share of *all* reviews, so the nine topics add up to the negative share, and their changes explain its change exactly.
-- **Unfinished periods are compared fairly.** You can look at a day, an ISO week, a quarter or a year. If it isn't over yet, it's compared with the same number of days of the one before, so it never looks like a drop.
+- **Unfinished periods are compared fairly.** You can look at a day, an ISO week, a month, a quarter or a year. If it isn't over yet, it's compared with the same number of days of the one before, so it never looks like a drop.
 - **"Unusual" has a definition.** A day is flagged when it has at least twice its usual number of negative reviews *and* is well outside the normal range of the eight weeks before.
 - **Colors have fixed jobs.** Vidio's red is for buttons and links, blue is for ordinary numbers, and green, yellow and red only ever mean good, neutral and bad. It works in light and dark mode.
 
