@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MEDIA = ROOT / "docs" / "media"
 PORT = 8611
 URL = f"http://localhost:{PORT}"
+EXAMPLE_WEEK = "2026-W50"  # it has an unusual day
 ROW, HEADER = 31, 46  # table row height, and the middle of the first row, in pixels
 
 # A dot that shows where the mouse is in the GIF.
@@ -46,10 +47,18 @@ def open_page(page: Page, path: str = "", wait: int = 4500) -> None:
     page.wait_for_timeout(wait)
 
 
+def pick_period(page: Page, text: str) -> None:
+    page.locator("[data-testid=stSelectbox] input").first.click()
+    page.keyboard.type(text)
+    page.wait_for_timeout(700)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(2500)
+
+
 def still(mode: str, out: Path) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
-        size = {"width": 1360, "height": 1345}
+        size = {"width": 1360, "height": 1660}
         page = browser.new_context(viewport=size, color_scheme=mode, device_scale_factor=1.5).new_page()
         open_page(page, wait=5500)
         page.screenshot(path=out / f"overview-{mode}.png")
@@ -111,10 +120,11 @@ def demo(out: Path) -> None:
                 snap()
             page.wait_for_timeout(500)
 
-        open_page(page, wait=5500)
+        open_page(page, wait=5000)
+        pick_period(page, EXAMPLE_WEEK)
         page.evaluate(CURSOR, [*at, False])
         snap(14)
-        scroll(130, 260, 390, 520, 640)
+        scroll(140, 280, 420)
         snap(6)
         click(*table_point(page, 45, 0), 3800, 14)
         click(*table_point(page, 45, 2), 1800, 20)

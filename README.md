@@ -190,8 +190,8 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
     <td width="50%"><img src="docs/media/topics.webp" alt="Topics page with every topic's share, change and trend, and a closer look at Ads"></td>
   </tr>
   <tr>
-    <td><b>Overview.</b> Rating, sentiment and top complaints, plus the days when something went wrong. One click opens the reviews from that day.</td>
-    <td><b>Topics.</b> How big each complaint is and whether it's growing. Pick one to see its trend, what else comes up with it, and what people say.</td>
+    <td><b>Overview.</b> A summary of any day, ISO week, quarter or year, compared with the one before it, and the main trends since 2023. One click opens the reviews from an unusual day.</td>
+    <td><b>Topics.</b> How big each complaint is, and whether it grew since the period before. Pick one to see its trend since 2023, what else comes up with it, and what people say.</td>
   </tr>
   <tr>
     <td><img src="docs/media/releases.webp" alt="Releases page in dark mode, comparing complaints between two app versions"></td>
