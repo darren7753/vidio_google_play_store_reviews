@@ -1,4 +1,4 @@
-"""Label reviews by hand: `uv run --group label streamlit run labeling/app.py`
+"""Label reviews by hand: `uv run streamlit run labeling/app.py`
 
 Stars and model suggestions are left out on purpose, so they can't sway you.
 """

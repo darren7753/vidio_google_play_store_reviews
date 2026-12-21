@@ -1,5 +1,51 @@
+# Colors come from Vidio's own website: its red scale, blue and near-black
+# surfaces. Red also stands for negative sentiment in charts, and blue for
+# positive. Chart colors were checked for color blindness in both modes.
+
+[browser]
+gatherUsageStats = false
+
 [theme]
-base="light"
-primaryColor="#ed203f"
-backgroundColor="#f9fbfc"
-secondaryBackgroundColor="#ffffff"
+font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap"
+headingFont = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap"
+baseFontSize = 14
+headingFontSizes = ["26px", "19px", "16px", "15px", "14px", "12px"]
+headingFontWeights = [700, 650, 600, 600, 500, 500]
+metricValueFontSize = "1.8rem"
+metricValueFontWeight = 700
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
+showWidgetBorder = true
+linkUnderline = false
+paddingTop = "1rem"
+paddingBottom = "3rem"
+
+[theme.light]
+primaryColor = "#E3052D"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F6F8"
+textColor = "#1E1E1E"
+linkColor = "#CA0528"
+borderColor = "#E3E5EA"
+redColor = "#E3052D"
+blueColor = "#348BF4"
+grayColor = "#525861"
+chartCategoricalColors = ["#ED203F", "#348BF4", "#EB9500", "#7318E7"]
+chartSequentialColors = ["#FDE8EC", "#F8C8D1", "#FCA3B4", "#FE7990", "#FE5070", "#FD1B44", "#E3052D", "#CA0528", "#B00423", "#7D0017"]
+dataframeBorderColor = "#E3E5EA"
+dataframeHeaderBackgroundColor = "#F9FAFB"
+
+[theme.dark]
+primaryColor = "#FD1B44"
+backgroundColor = "#0F0F10"
+secondaryBackgroundColor = "#1E1E1E"
+textColor = "#F5F8FF"
+linkColor = "#FE5070"
+borderColor = "#2C2D31"
+redColor = "#FD1B44"
+blueColor = "#348BF4"
+grayColor = "#9498A1"
+chartCategoricalColors = ["#FD1B44", "#348BF4", "#D67200", "#A35CF0"]
+chartSequentialColors = ["#3A000B", "#5C0011", "#7D0017", "#B00423", "#CA0528", "#E3052D", "#FD1B44", "#FE5070", "#FCA3B4", "#F8C8D1"]
+dataframeBorderColor = "#2C2D31"
+dataframeHeaderBackgroundColor = "#17181A"

@@ -1029,14 +1029,12 @@ dependencies = [
     { name = "google-play-scraper" },
     { name = "pandas" },
     { name = "pyarrow" },
+    { name = "streamlit" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
-]
-label = [
-    { name = "streamlit" },
 ]
 legacy = [
     { name = "openpyxl" },
@@ -1048,11 +1046,11 @@ requires-dist = [
     { name = "google-play-scraper", specifier = "==1.4.0" },
     { name = "pandas", specifier = ">=2.2,<4" },
     { name = "pyarrow", specifier = ">=18" },
+    { name = "streamlit", specifier = ">=1.68" },
 ]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
-label = [{ name = "streamlit", specifier = ">=1.68" }]
 legacy = [{ name = "openpyxl", specifier = ">=3.1" }]
 
 [[package]]
