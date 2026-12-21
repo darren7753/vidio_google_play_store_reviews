@@ -159,6 +159,7 @@ def test_numbers_belong_to_the_topic_before_them_and_days_to_no_topic():
     assert summaries.line_problem(f"Fewer people complained about {content.replace('7.17', '17.27')}.", fact, "") == "wrong words around 17.27"
     assert summaries.line_problem("One day had 69 negative reviews.", fact, "") is None
     assert summaries.line_problem("One day, 69 negative reviews mentioned this issue.", fact, "") == "wrong words around 69"
+    assert summaries.line_problem("One day, 69 negative reviews were about crashes and app errors.", fact, "") == "wrong words around 69"
 
 
 def test_a_rejected_text_is_sent_back_with_the_reason():
@@ -175,3 +176,10 @@ def test_a_rejected_text_is_sent_back_with_the_reason():
     assert text == "\n".join(GOOD) and len(failed) == 1
     assert "unknown number 81.00" not in model.prompts[0] and "unknown number 81.00" in model.prompts[1]
     assert "use only numbers from the facts" in model.prompts[1]
+
+
+def test_a_sentence_that_starts_with_a_date_is_checked_on_its_own():
+    number = (metrics.Fact("", (metrics.Number("60.00", "topic", topic="Ads"), metrics.Number("70", "day"), metrics.Number("8", "other"))),)
+    line = "The biggest complaint was Ads, in 60.00% of reviews. 8 Dec stood out, with 70 negative reviews."
+    job = summaries.Job(Period("Daily", date(2026, 12, 8), date(2026, 12, 8), date(2026, 12, 8)), None, FOUND, ())
+    assert summaries.line_problem(summaries._without_dates(line, job), number, "") is None

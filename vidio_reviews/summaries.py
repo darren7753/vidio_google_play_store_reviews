@@ -58,17 +58,20 @@ FEW = r"\b(two|three|four) (days|weeks|months|quarters|years)\b"
 HINTS = {
     "compares with nothing": "there is no earlier period, so only say how many reviews were negative, without words like more, higher or usual",
     "leaves out that it could be chance": "add that the change is within the normal ups and downs",
-    "says the opposite": "a higher share of negative reviews is worse, and a lower share is better",
+    "says the opposite": "copy up or down from the facts; down means better, up means worse",
     "repeats itself": "say each thing once",
     "crude word": "leave that out",
     "unknown number": "use only numbers from the facts of that question, and never calculate one",
     "wrong words around": "write each number right after its own topic, with the right direction, up or down, just before the change",
 }
+SERIES = {"liga 1", "formula 1"}  # reviewers often write these without the number
 CRUDE = r"\b(porn\w*|yahudi|jews?|jewish|kafir|sex\w*|bitch|fuck\w*|shit\w*)\b"
 STRONG = r"\b(significant\w*|sharp\w*|large|big|huge|much|dramatic\w*|strong\w*|substantial\w*|considerabl\w*|major)\b"
 LABELS = sorted(metrics.TOPIC_LABELS.values(), key=len, reverse=True)
+TOPIC_WORDS = "|".join(re.escape(part) for label in LABELS if label != "Other" for part in label.split(" & "))
 KNOWN = stories.KNOWN | {w.casefold() for label in LABELS for w in re.findall(r"\w+", label)} | {
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "japanese", "korean", "american", "america", "pay",
     "reviewers", "people", "sahabat-ai", "yes", "no", "wi-fi", "internet",
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "january", "february", "march",
     "april", "june", "july", "august", "september", "october", "november", "december", "q1", "q2", "q3", "q4",
@@ -108,7 +111,7 @@ def _fits(number: Number, sentence: str, start: int, end: int, before: str = "")
     about = _nearest("negative|positive", sentence, start) or _nearest("negative|positive", before, len(before))
     if number.kind in ("negative", "day") and (about or "").casefold() != "negative":
         return False
-    if number.kind == "day" and re.search(rf"{'|'.join(map(re.escape, LABELS))}|issue|problem|mention", sentence, re.I):
+    if number.kind == "day" and re.search(rf"{TOPIC_WORDS}|issue|problem|mention|\babout\b|complain", sentence, re.I):
         return False  # a day's negative reviews are about everything, not one topic
     if number.topic:
         # "Ads (17.27% of reviews, up 5.73 pp) and Content (...)": a number belongs to the topic before it.
@@ -133,7 +136,7 @@ def _without_dates(line: str, job: Job) -> str:
                 dates |= {day, f"{day} {d.year}", f"{day}, {d.year}"}
             dates.add(str(d.year))
     pattern = "|".join(re.escape(d) for d in sorted(dates, key=len, reverse=True))
-    return re.sub(rf"(?<![\w.,])(?:{pattern})(?![\w%]|[.,]\d| pp)", lambda m: "x" * len(m.group()), line)
+    return re.sub(rf"(?<![\w.,])(?:{pattern})(?![\w%]|[.,]\d| pp)", lambda m: "§" * len(m.group()), line)
 
 
 def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
@@ -145,14 +148,14 @@ def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
         return "has formatting"
     numbers = [n for f in facts for n in f.numbers]
     at = 0
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", line):
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9§])", line):
         at = line.index(sentence, at)
         for m in re.finditer(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", sentence):
             value = m.group().rstrip(",")
             matches = [n for n in numbers if n.text == value]
             if not matches:
                 named = re.search(r"([A-Za-z]+)[ -]$", sentence[: m.start()])
-                if named and f"{named.group(1)} {value}".casefold() in given:
+                if named and (name := f"{named.group(1)} {value}".casefold()) and (name in given or name in SERIES):
                     continue  # part of a name or date, such as Byon Combat 3 or week 49
                 return f"unknown number {value}"
             if not any(_fits(n, sentence, m.start(), m.end(), line[:at]) for n in matches):
@@ -171,7 +174,7 @@ def _opposite(line: str, up: bool | None) -> bool:
     return up is not None and re.search(DOWN if up else UP, line, re.I) is not None
 
 
-def _repeats(line: str, words: int = 6) -> bool:
+def _repeats(line: str, words: int = 7) -> bool:
     said = re.findall(r"[\w'’-]+", line.casefold())
     parts = [tuple(said[i : i + words]) for i in range(len(said) - words + 1)]
     return len(parts) != len(set(parts))

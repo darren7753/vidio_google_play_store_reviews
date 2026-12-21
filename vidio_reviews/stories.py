@@ -66,7 +66,7 @@ KNOWN = {"vidio", "google", "play", "store", "indonesian", "indonesia", "english
 SAME = {
     "world": "dunia", "cup": "piala", "league": "liga", "premier": "inggris", "italian": "italia", "olympics": "olimpiade",
     "olympic": "olimpiade", "national": "timnas", "champions": "ucl", "uefa": "ucl", "fifa": "piala", "iraq": "irak",
-    "english": "inggris", "korean": "korea", "tvs": "tv",
+    "english": "inggris", "tvs": "tv",
 }  # fmt: skip
 
 
