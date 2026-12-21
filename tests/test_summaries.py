@@ -79,6 +79,9 @@ def test_a_correct_text_passes():
         (2, "60.00%", "80.00%", "3: unknown number 80.00"),  # right number, wrong question
         (3, "Byon Combat 3", "Byon Combat 4", "4: unknown number 4"),
         (3, "Byon Combat 3", "the Liverpool match", "4: unknown name Liverpool"),
+        (2, "up 50.00 pp", "up 50.00 pp from the four weeks before", "3: compares with the wrong period"),
+        (2, "in 60.00% of reviews, up 50.00 pp", "rising from 10.00% to 60.00%", None),
+        (2, "in 60.00% of reviews, up 50.00 pp", "rising from 12.00% to 60.00%", "3: unknown number 12.00"),
         (0, "80.00%", "80.00", "1: no unit after 80.00"),
         (0, "It got worse", "It got worse today", "1: says today"),
         (3, "Reviewers said", "About Payment & access, reviewers said", "4: repeats a topic name"),
@@ -167,3 +170,4 @@ def test_a_rejected_text_is_sent_back_with_the_reason():
     text, failed = summaries.write(model, JOB)
     assert text == "\n".join(GOOD) and len(failed) == 1
     assert "unknown number 81.00" not in model.prompts[0] and "unknown number 81.00" in model.prompts[1]
+    assert "use only numbers from the facts" in model.prompts[1]

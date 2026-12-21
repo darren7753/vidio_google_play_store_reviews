@@ -263,7 +263,8 @@ def facts(c: Comparison) -> list[Fact]:
             label, change = TOPIC_LABELS[t.name], f"{abs(t.change):.2f}"
             value, number = rate(t)
             parts.append(f"{label} ({value} of reviews, {'up' if up else 'down'} {change} pp)")
-            numbers += [number, Number(change, "topic", up, label)]
+            # The share before isn't in the sentence, but a text that works it out is right.
+            numbers += [number, Number(change, "topic", up, label), Number(f"{t.before:.2f}", "topic", topic=label)]
         if parts:
             listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
             found.append(Fact(f"Clearly {way} people complained about {listed}.", tuple(numbers)))

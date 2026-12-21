@@ -23,7 +23,7 @@ from vidio_reviews.metrics import Fact, Number
 from vidio_reviews.periods import Period, all_periods, compared_with
 
 QUESTIONS = ("Is it better or worse?", "Is it a trend?", "What is behind it?", "What are people saying?")
-TRIES = 5
+TRIES = 6
 SLOTS = 2
 GRAINS = ("Yearly", "Quarterly", "Monthly", "Weekly", "Daily")
 
@@ -40,7 +40,9 @@ Answer the four questions in plain English, on exactly four lines that start wit
 - One or two short sentences per line, at most 50 words. Start with the answer itself.
 - For 1, 2 and 3, use only the facts of that question. Copy numbers exactly, with all decimals and units. "pp" means \
 percentage points. Never calculate, round or add a number.
-- If a change is within the normal ups and downs, say there is no clear change, and don't call it big or significant.
+- If the facts say a change is within the normal ups and downs, line 1 must say so too, and must not call it big or \
+significant.
+- The last few periods and the ones before them are only for 2. In 1 and 3, compare with the period named in 1.
 - If there is no earlier period in the facts, don't compare. Never write "today" or "yesterday".
 - A number of negative reviews on one day is about all complaints together, not about one topic.
 - For 4, say in your own words what went wrong for reviewers. Name a match, show or event if they do. No numbers, and \
@@ -51,6 +53,14 @@ WRITER = "sahabat-ai-9b-" + hashlib.sha256((MODEL[1] + PROMPT).encode()).hexdige
 
 UP = r"\b(up|more|rose|rise|risen|rising|increas\w*|higher|grew|grown|growth|gained?|climb\w*|jump\w*|worse\w*)\b"
 DOWN = r"\b(down|fewer|less|fell|fall\w*|drop\w*|decreas\w*|declin\w*|lower\w*|shrank|better|improv\w*)\b"
+FEW = r"\b(two|three|four) (days|weeks|months|quarters|years)\b"
+# What the model is told about a rejected line, when the reason alone doesn't explain it.
+HINTS = {
+    "compares with nothing": "there is no earlier period, so only say how many reviews were negative, without words like more, higher or usual",
+    "leaves out that it could be chance": "add that the change is within the normal ups and downs",
+    "unknown number": "use only numbers from the facts of that question, and never calculate one",
+    "wrong words around": "write each number right after its own topic, with the right direction, up or down, just before the change",
+}
 STRONG = r"\b(significant\w*|sharp\w*|large|big|huge|much|dramatic\w*|strong\w*|substantial\w*|considerabl\w*|major)\b"
 LABELS = sorted(metrics.TOPIC_LABELS.values(), key=len, reverse=True)
 KNOWN = stories.KNOWN | {w.casefold() for label in LABELS for w in re.findall(r"\w+", label)} | {
@@ -178,6 +188,8 @@ def problem(lines: list[str], job: Job) -> str | None:
         return f"1: left out {share}"
     if job.before is None and re.search(rf"{UP}|{DOWN}|\b(usual|average|normal|than)\b", lines[0], re.I):
         return "1: compares with nothing"
+    if re.search(FEW, lines[0], re.I) or re.search(FEW, lines[2], re.I):
+        return "3: compares with the wrong period" if re.search(FEW, lines[2], re.I) else "1: compares with the wrong period"
     if "normal ups and downs" in first.sentence:
         if word := re.search(STRONG, lines[0], re.I):
             return f"1: says {word.group()} about a change that could be chance"
@@ -261,8 +273,9 @@ def write(model: Labeler, job: Job, slot: int = 0) -> tuple[str | None, list[str
         if reason is None:
             return "\n".join(lines), failed
         failed.append(f"{reason} | {answer['content'].strip()}")
+        hint = next((f" ({h})" for start, h in HINTS.items() if start in reason), "")
         again = (
-            f"{answer['content'].strip()}<end_of_turn>\n<start_of_turn>user\nThat can't be used. Problem in line {reason}. "
+            f"{answer['content'].strip()}<end_of_turn>\n<start_of_turn>user\nThat can't be used. Problem in line {reason}{hint}. "
             "Fix it using only the facts, and write all four lines again.<end_of_turn>\n<start_of_turn>model\n"
         )
     return None, failed

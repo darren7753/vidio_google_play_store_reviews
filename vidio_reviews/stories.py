@@ -59,7 +59,7 @@ HIDDEN = {
     # HSS is a boxing event, not a feature, and Bakuhantam is part of its name.
     ("Daily", "2025-11-09"), ("Daily", "2025-11-10"),
     # "Open BO" is the title of a Vidio series, not adult ads.
-    ("Daily", "2023-02-22"),
+    ("Daily", "2023-02-22"), ("Weekly", "2023-02-20"),
 }  # fmt: skip
 # Capitalized words that are fine without being in the reviews, and translations.
 KNOWN = {"vidio", "google", "play", "store", "indonesian", "indonesia", "english", "tv", "app", "ads", "i", "wifi", "wi-fi"}
