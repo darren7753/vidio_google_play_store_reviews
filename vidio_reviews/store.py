@@ -39,7 +39,8 @@ def conform(df: pd.DataFrame, types: dict[str, str] = REVIEW_TYPES) -> pd.DataFr
 
 
 def _load(folder: Path, types: dict[str, str]) -> pd.DataFrame:
-    files = sorted(folder.glob("*.parquet"))
+    # The exact pattern skips copies such as "2026-01 2.parquet" that iCloud can create.
+    files = sorted(folder.glob("[0-9][0-9][0-9][0-9]-[0-9][0-9].parquet"))
     if not files:
         return conform(pd.DataFrame(columns=list(types)), types)
     df = duckdb.execute("select * from read_parquet(?)", [[str(f) for f in files]]).df()

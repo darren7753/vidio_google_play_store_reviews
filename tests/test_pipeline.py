@@ -40,6 +40,13 @@ def test_unchanged_data_writes_nothing(tmp_path):
     assert store.upsert_reviews(rows, tmp_path)["months_written"] == 0
 
 
+def test_synced_copies_are_ignored(tmp_path):
+    store.upsert_reviews(frame({"review_id": "a", "created_at": datetime(2026, 1, 5)}), tmp_path)
+    folder = tmp_path / "reviews"
+    (folder / "2026-01 2.parquet").write_bytes((folder / "2026-01.parquet").read_bytes())
+    assert len(store.load_reviews(tmp_path)) == 1
+
+
 def test_new_review_only_touches_its_month_and_keeps_deleted_ones(tmp_path):
     store.upsert_reviews(frame({"review_id": "a", "created_at": datetime(2026, 1, 5)}), tmp_path)
     result = store.upsert_reviews(

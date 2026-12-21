@@ -9,4 +9,5 @@ fi
 git config user.name "darren7753"
 git config user.email "101574668+darren7753@users.noreply.github.com"
 git commit -m "data: $1 $(TZ=Asia/Jakarta date +%F)"
+git pull -q --rebase # someone may have pushed while this job was running
 git push
