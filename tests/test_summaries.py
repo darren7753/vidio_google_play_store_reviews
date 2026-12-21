@@ -65,6 +65,7 @@ def test_a_correct_text_passes():
     assert summaries.problem(GOOD, JOB) is None
     assert summaries.split("1: a\n2: b\n\n3: c\n4: d") == ["a", "b", "c", "d"]
     assert summaries.split("1: a\n2: b") == []
+    assert summaries.split('1: a\n2: b\n3: c\n4: a show called "Algojo"')[3] == "a show called Algojo"
 
 
 @pytest.mark.parametrize(
@@ -82,6 +83,9 @@ def test_a_correct_text_passes():
         (2, "up 50.00 pp", "up 50.00 pp from the four weeks before", "3: compares with the wrong period"),
         (2, "in 60.00% of reviews, up 50.00 pp", "rising from 10.00% to 60.00%", None),
         (2, "in 60.00% of reviews, up 50.00 pp", "rising from 12.00% to 60.00%", "3: unknown number 12.00"),
+        (0, "It got worse", "It improved", "1: says the opposite"),
+        (3, "Reviewers said", "They said the app has porn, and reviewers said", "4: crude word porn"),
+        (3, "Reviewers said they couldn't watch Byon Combat 3.", "They couldn't watch what they had paid for. Some couldn't watch what they had paid for.", "4: repeats itself"),
         (0, "80.00%", "80.00", "1: no unit after 80.00"),
         (0, "It got worse", "It got worse today", "1: says today"),
         (3, "Reviewers said", "About Payment & access, reviewers said", "4: repeats a topic name"),

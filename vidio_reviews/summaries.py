@@ -58,9 +58,13 @@ FEW = r"\b(two|three|four) (days|weeks|months|quarters|years)\b"
 HINTS = {
     "compares with nothing": "there is no earlier period, so only say how many reviews were negative, without words like more, higher or usual",
     "leaves out that it could be chance": "add that the change is within the normal ups and downs",
+    "says the opposite": "a higher share of negative reviews is worse, and a lower share is better",
+    "repeats itself": "say each thing once",
+    "crude word": "leave that out",
     "unknown number": "use only numbers from the facts of that question, and never calculate one",
     "wrong words around": "write each number right after its own topic, with the right direction, up or down, just before the change",
 }
+CRUDE = r"\b(porn\w*|yahudi|jews?|jewish|kafir|sex\w*|bitch|fuck\w*|shit\w*)\b"
 STRONG = r"\b(significant\w*|sharp\w*|large|big|huge|much|dramatic\w*|strong\w*|substantial\w*|considerabl\w*|major)\b"
 LABELS = sorted(metrics.TOPIC_LABELS.values(), key=len, reverse=True)
 KNOWN = stories.KNOWN | {w.casefold() for label in LABELS for w in re.findall(r"\w+", label)} | {
@@ -133,7 +137,7 @@ def _without_dates(line: str, job: Job) -> str:
 
 
 def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
-    if not 15 <= len(line) <= 420:
+    if not 15 <= len(line) <= 500:
         return f"length {len(line)}"
     if not line.endswith((".", "!")):
         return "not finished"
@@ -162,12 +166,23 @@ def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
     return None
 
 
+def _opposite(line: str, up: bool | None) -> bool:
+    """Does a line about a rise use a word for a fall, or the other way around?"""
+    return up is not None and re.search(DOWN if up else UP, line, re.I) is not None
+
+
+def _repeats(line: str, words: int = 6) -> bool:
+    said = re.findall(r"[\w'’-]+", line.casefold())
+    parts = [tuple(said[i : i + words]) for i in range(len(said) - words + 1)]
+    return len(parts) != len(set(parts))
+
+
 def split(text: str) -> list[str]:
     """The four lines, without their numbers. Empty if the model didn't write exactly four."""
     lines = [re.match(r"\s*([1-4])\s*[:.)]\s*(.+)", row) for row in text.strip().splitlines() if row.strip()]
     if len(lines) != 4 or not all(lines) or [m.group(1) for m in lines] != ["1", "2", "3", "4"]:
         return []
-    return [re.sub(r" percentage points?\b", " pp", " ".join(m.group(2).split())) for m in lines]
+    return [re.sub(r" percentage points?\b", " pp", " ".join(re.sub(r"[\"“”]", "", m.group(2)).split())) for m in lines]
 
 
 def problem(lines: list[str], job: Job) -> str | None:
@@ -195,6 +210,13 @@ def problem(lines: list[str], job: Job) -> str | None:
             return f"1: says {word.group()} about a change that could be chance"
         if not re.search(r"normal|no clear|not a clear|chance", lines[0], re.I):
             return "1: leaves out that it could be chance"
+    for at in (0, 1):
+        if _opposite(lines[at], next((n.up for f in job.answers[at] for n in f.numbers if n.up is not None), None)):
+            return f"{at + 1}: says the opposite"
+    if _repeats(lines[3]):
+        return "4: repeats itself"
+    if word := re.search(CRUDE, lines[3], re.I):
+        return f"4: crude word {word.group()}"
     if any(f.sentence.startswith("No single complaint") for f in job.answers[2]) and re.search(r"\b(more|fewer) people\b", lines[2], re.I):
         return "3: says a complaint changed"
     if re.search(r"\w & \w", lines[3]):
