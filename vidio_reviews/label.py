@@ -1,10 +1,9 @@
 """Label reviews with Sahabat-AI, through llama.cpp.
 
-    python -m vidio_reviews.label                 # label what is new (daily job)
-    python -m vidio_reviews.label --import FILE   # load labels made by the notebook
+This runs inside `labeling/sahabat_ai_labeling.ipynb` on a Kaggle GPU, both for
+the full history and for the daily job. To load a file the notebook made:
 
-The notebook runs this same file, with the same model file, prompt and
-llama.cpp release, so old and new labels are comparable.
+    python -m vidio_reviews.label --import sahabat_labels.csv
 
 Each question reads the probabilities of the letters A, B, C... as the next
 token. No text is generated, so there is nothing to parse and every label comes
@@ -239,33 +238,20 @@ def pending(reviews: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
     return todo[mask].sort_values("created_at", ascending=False)
 
 
-def main() -> None:
+def save(new: pd.DataFrame) -> dict[str, int]:
+    """Store labels in the monthly file of their review's date."""
     from vidio_reviews import store
 
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--import", dest="file", help="CSV downloaded from the notebook")
-    parser.add_argument("--limit", type=int, default=300, help="most reviews to label in one run")
-    args = parser.parse_args()
-
+    if set(new["labeler"]) != {LABELER}:
+        raise ValueError("these labels were made with a different model or topic list")
     reviews = store.load_reviews()
-    if args.file:
-        new = pd.read_csv(args.file)
-        if set(new["labeler"]) != {LABELER}:
-            parser.error("these labels were made with a different model or topic list")
-    else:
-        todo = pending(reviews, store.load_labels())
-        print(f"{len(todo)} to label, doing {min(len(todo), args.limit)}", flush=True)
-        if todo.empty:
-            return
-        start = time.time()
-        with Labeler() as labeler:
-            print(f"model ready after {time.time() - start:.0f}s", flush=True)
-            start = time.time()
-            new = labeler.label(todo.head(args.limit))
-        print(f"{(time.time() - start) / len(new):.1f}s per review")
-    # The review's date decides which monthly file its label goes in.
-    new = new.merge(reviews[["review_id", "created_at"]], on="review_id")
-    print(store.upsert_labels(new))
+    return store.upsert_labels(new.merge(reviews[["review_id", "created_at"]], on="review_id"))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--import", dest="file", required=True, help="CSV made by the notebook")
+    print(save(pd.read_csv(parser.parse_args().file)))
 
 
 if __name__ == "__main__":
