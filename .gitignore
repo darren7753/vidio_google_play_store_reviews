@@ -6,3 +6,5 @@ __pycache__/
 .streamlit/secrets.toml
 # Raw exports can contain reviewer names; only cleaned Parquet belongs in the repo.
 *.xlsx
+# Private working notes
+handoff.md
