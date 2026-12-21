@@ -8,6 +8,7 @@ if git diff --cached --quiet; then
 fi
 git config user.name "darren7753"
 git config user.email "101574668+darren7753@users.noreply.github.com"
-git commit -m "data: $1 $(TZ=Asia/Jakarta date +%F)"
+# Google Play shows reviews about 24 hours late, so this is the last full day.
+git commit -m "data: $1, complete up to $(TZ=Asia/Jakarta date -d '2 days ago' +%F)"
 git pull -q --rebase # someone may have pushed while this job was running
 git push
