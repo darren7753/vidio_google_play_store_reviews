@@ -118,7 +118,7 @@ with left:
                     "day": st.column_config.DateColumn("Day", format="D MMM YYYY"),
                     "negative": st.column_config.NumberColumn("Negative"),
                     "usual": st.column_config.NumberColumn("Usual", format="%.2f", help="Middle value of the 8 weeks before"),
-                    "topic": st.column_config.TextColumn("Mostly about"),
+                    "topic": st.column_config.TextColumn("Biggest complaint", help="Leaves out \"Other\", which has no clear topic"),
                 },
             )
             if click := st.session_state.get("open_day"):

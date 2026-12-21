@@ -278,7 +278,9 @@ def unusual_days(df: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
     found = daily[(daily > limit) & (daily.index >= pd.Timestamp(start))]
     rows = []
     for day, count in found.items():
+        # "Other" says nothing about what happened, so name the biggest real topic.
         top = bad.loc[bad["day"] == day, "topic"].value_counts()
+        top = top.drop("other", errors="ignore") if len(top) > 1 else top
         rows.append(
             {
                 "day": day,

@@ -45,9 +45,12 @@ def sentences(reviews: pd.DataFrame, view: data.View) -> list[str]:
         shares = data.topic_counts(bad, every_mention=False) / len(bad) * 100
         top = shares.drop("other").sort_values(ascending=False)
         if top.iloc[0]:
-            text = f"The biggest complaint was **{data.TOPIC_LABELS[top.index[0]]}** ({top.iloc[0]:.2f}% of negative reviews)"
-            if top.iloc[1]:
-                text += f", then {data.TOPIC_LABELS[top.index[1]]} ({top.iloc[1]:.2f}%)"
+            first, second = (data.TOPIC_LABELS[t] for t in top.index[:2])
+            text = f"The biggest complaint was **{first}** ({top.iloc[0]:.2f}% of negative reviews)"
+            if top.iloc[0] == top.iloc[1]:
+                text = f"The biggest complaints were **{first}** and **{second}** ({top.iloc[0]:.2f}% of negative reviews each)"
+            elif top.iloc[1]:
+                text += f", then {second} ({top.iloc[1]:.2f}%)"
             found.append(text + ".")
         if min(len(bad), len(bad_before)) >= FEW:
             moved = shares - data.topic_counts(bad_before, every_mention=False) / len(bad_before) * 100
@@ -62,6 +65,6 @@ def sentences(reviews: pd.DataFrame, view: data.View) -> list[str]:
             days = f"{len(unusual)} unusual days, the worst being" if len(unusual) > 1 else "One unusual day:"
             found.append(
                 f"{days} **{worst['day'].day} {worst['day']:%b}**, with {worst['negative']} negative reviews instead of "
-                f"about {worst['usual']:.2f}, mostly about {data.TOPIC_LABELS[worst['topic']]}."
+                f"about {worst['usual']:.2f}. The biggest complaint that day was {data.TOPIC_LABELS[worst['topic']]}."
             )
     return found

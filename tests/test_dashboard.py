@@ -52,3 +52,12 @@ def test_a_review_counts_once_per_topic_it_mentions():
     assert data.topic_counts(df, every_mention=False)[["ads", "crash"]].tolist() == [1, 1]
     assert data.topic_counts(df, every_mention=True)[["ads", "crash"]].tolist() == [1, 2]
     assert data.mentioned_with(df, "crash").to_dict() == {"ads": 1}
+
+
+def test_unusual_days_name_a_real_topic():
+    calm = [(pd.Timestamp("2026-01-01") + pd.Timedelta(days=d), "ads") for d in range(60) for _ in range(3)]
+    bad_day = pd.Timestamp("2026-03-02")
+    rows = calm + [(bad_day, "other")] * 30 + [(bad_day, "content")] * 10
+    df = pd.DataFrame(rows, columns=["day", "topic"]).assign(sentiment="negative")
+    found = data.unusual_days(df, date(2026, 3, 1), date(2026, 3, 3))
+    assert found[["day", "negative", "topic"]].values.tolist() == [[bad_day, 40, "content"]]
