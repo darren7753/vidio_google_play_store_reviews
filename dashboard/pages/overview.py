@@ -50,7 +50,7 @@ tiles[2].metric(
     delta_color="inverse", delta_description=view.versus,
     chart_data=(sentiment["negative"] / sentiment.sum(axis=1).replace(0, 1) * 100).round(2),
     icon=":material/sentiment_dissatisfied:", border=True, height="stretch",
-    help="Share of written reviews that Sahabat-AI reads as negative.",
+    help="Of the reviews labeled so far, the share that Sahabat-AI reads as negative.",
 )  # fmt: skip
 reply = hours(now)
 tiles[3].metric(
