@@ -31,7 +31,7 @@ I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitH
 | | 2023 | 2026 |
 |---|---|---|
 | **Who reads the reviews** | GPT-3.5 Turbo, paid per token | Sahabat-AI 9B, an open Indonesian model on a free GPU |
-| **Time for the full history** | About 22 hours for 20,707 reviews, including translation | **3 hours 40 minutes for 37,142** |
+| **Time for the full history** | About 22 hours for 20,707 reviews, including translation | **About 4.5 hours for 49,475** |
 | **Storage** | MongoDB Atlas, fully reloaded every run | Parquet files in this repo, queried with DuckDB |
 | **If a call fails** | Silently saved as "Others" | Nothing is saved, and the next run tries again |
 | **Edited reviews** | Never noticed | Found, updated and labeled again |
@@ -40,9 +40,10 @@ I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitH
 
 Findings up to 19 December 2026:
 
-- **Paying and still not being able to watch** was the biggest complaint of 2025, at 24.50% of negative reviews, up from 15.25% in 2023. It's a much bigger problem than the price itself (9.69%).
-- **Complaints about ads are back.** They fell from 22.73% to 13.94% between 2023 and 2025, then rose to 20.77% in 2026. On 19 August 2026, three out of four negative reviews were about ads.
-- **Live sport is where it breaks.** On 21 October 2026 there were 85 negative reviews instead of the usual 10. **65 of them came between 20:00 and 21:00**, and several of them mention the Persija match that was on.
+- **Paying and still not being able to watch** was the biggest complaint of 2025, at 22.89% of negative reviews, up from 13.55% in 2023. It's a much bigger problem than the price itself (9.39%).
+- **Complaints about ads are back.** They fell from 21.78% to 14.13% between 2023 and 2025, then rose to 20.25% in 2026. On 19 August 2026, three out of four negative reviews were about ads.
+- **Live sport is where it breaks.** On 21 October 2026 there were 93 negative reviews instead of the usual 11. **70 of them came between 20:00 and 21:00**, and several of them mention the Persija match that was on.
+- **Not every bad day is a bug.** On 31 January 2026, a wave of 1-star reviews came from fans angry that a Persib match wasn't on free TV.
 - **The drop in ratings started in 2022.** Written reviews averaged close to 4 stars from 2016 to 2021, and hit a low of 1.99 in December 2022, during the World Cup.
 
 ## The big picture
@@ -158,6 +159,10 @@ That gives three things for free: **no answer to parse**, **a confidence for eve
 The first full run looked fine until a closer look at the labels. *"I paid but I still can't watch"* kept landing in **Subscription & price**, next to people who just find it expensive. Those are very different problems.
 
 I rewrote the two topics, tested them on 200 reviews, and labeled everything again. **2,746 reviews moved from Subscription to Payment**, and what had looked like a small topic turned out to be the biggest complaint of 2025.
+
+### Short reviews matter too
+
+At first I skipped reviews with only one or two words, because "bagus" doesn't say much. That was a mistake: they averaged **4.09 stars**, against 2.38 for the longer ones. Leaving them out made the app look far worse than it is. With them, the negative share for 2026 went from about 80% to **68.34%**.
 
 ### Bigger wasn't better
 

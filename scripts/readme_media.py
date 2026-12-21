@@ -49,7 +49,7 @@ def open_page(page: Page, path: str = "", wait: int = 4500) -> None:
 def still(mode: str, out: Path) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
-        size = {"width": 1360, "height": 1190}
+        size = {"width": 1360, "height": 1345}
         page = browser.new_context(viewport=size, color_scheme=mode, device_scale_factor=1.5).new_page()
         open_page(page, wait=5500)
         page.screenshot(path=out / f"overview-{mode}.png")
@@ -64,6 +64,8 @@ def still(mode: str, out: Path) -> None:
             page.screenshot(path=out / "topics.png")
             page.set_viewport_size({"width": 1360, "height": 900})
             open_page(page, "reviews")
+            page.get_by_text("Since 2023", exact=True).click()
+            page.wait_for_timeout(2500)
             page.get_by_placeholder("Search the reviews").fill("drama")
             page.wait_for_timeout(2500)
             page.mouse.click(*table_point(page, 45, 1))
@@ -112,7 +114,7 @@ def demo(out: Path) -> None:
         open_page(page, wait=5500)
         page.evaluate(CURSOR, [*at, False])
         snap(14)
-        scroll(120, 240, 360, 480)
+        scroll(130, 260, 390, 520, 640)
         snap(6)
         click(*table_point(page, 45, 0), 3800, 14)
         click(*table_point(page, 45, 2), 1800, 20)
