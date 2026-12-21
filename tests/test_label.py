@@ -26,14 +26,14 @@ def test_pending_finds_new_edited_and_outdated_only():
         ("outdated", "iklan terus menerus", datetime(2026, 1, 3)),
         ("new", "tidak bisa login", datetime(2026, 1, 4)),
         ("short", "bagus sekali", datetime(2026, 1, 5)),
-        ("old", "tidak bisa dibuka", datetime(2022, 12, 31)),
+        ("old", "tidak bisa dibuka", datetime(2022, 12, 31, 16)),
         ("blank", None, datetime(2026, 1, 6)),
     )
     labels = pd.DataFrame(
         [done("same", "iklan terlalu banyak"), done("edited", "macet terus"),
          done("outdated", "iklan terus menerus", labeler="older")]
     )
-    assert label.pending(data, labels)["review_id"].tolist() == ["new", "outdated", "edited"]
+    assert label.pending(data, labels)["review_id"].tolist() == ["short", "new", "outdated", "edited"]
 
 
 def test_pick_normalizes_over_valid_letters_only():

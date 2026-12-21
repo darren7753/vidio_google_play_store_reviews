@@ -66,8 +66,7 @@ QUESTIONS = {
     ),
 }
 
-SINCE = "2023-01-01"
-MIN_WORDS = 3
+SINCE = "2022-12-31 17:00"  # UTC, so midnight on 1 January 2023 in Jakarta
 MAX_EXTRA = 2  # topics besides the main one
 MIN_EXTRA_CONF = 0.7  # below this, extra topics are often wrong
 # Defined as opposites (paid but it doesn't work, or unhappy about paying), so
@@ -252,9 +251,13 @@ class Labeler:
 
 
 def eligible(reviews: pd.DataFrame) -> pd.DataFrame:
-    """Reviews since 2023 with enough words to say something."""
+    """Every review since 2023 that has any text.
+
+    Short ones count too: they are mostly happy ("bagus"), so leaving them out
+    makes the app look worse than it is.
+    """
     text = reviews["content"].fillna("")
-    keep = (reviews["created_at"] >= SINCE) & (text.str.split().str.len() >= MIN_WORDS)
+    keep = (reviews["created_at"] >= SINCE) & (text.str.strip() != "")
     return reviews[keep].assign(content_hash=text[keep].map(content_hash))
 
 
