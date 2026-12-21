@@ -1,4 +1,4 @@
-"""Daily labeling: run the notebook on a Kaggle GPU, wait, and save its labels.
+"""Daily labeling: run the notebook on a Kaggle GPU, wait, and save its labels and summaries.
 
     uv run python -m scripts.label_on_kaggle
 
@@ -16,11 +16,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from vidio_reviews import label, store
+from vidio_reviews import label, store, stories, summaries
 
 NOTEBOOK = Path(__file__).resolve().parent.parent / "labeling" / "sahabat_ai_labeling.ipynb"
 KERNEL = "mathewdarrenkusuma/vidio-sahabat-ai-daily"
 KAGGLE = ["uvx", "--with", "six", "kaggle@2.2.5"]  # six is missing from its own requirements
+TEXTS = {stories: "sahabat_stories.csv", summaries: "sahabat_summaries.csv"}
 MAX_GPU_SECONDS = 1800
 MAX_WAIT_SECONDS = 3600  # includes time in Kaggle's queue
 
@@ -81,12 +82,18 @@ def main() -> None:
             raise RuntimeError(pushed[-2000:])
         print(pushed.strip().splitlines()[-1], flush=True)
         wait()
-        kaggle("kernels", "output", KERNEL, "-p", name, "-o", "--file-pattern", "sahabat_labels")
+        kaggle("kernels", "output", KERNEL, "-p", name, "-o", "--file-pattern", "^sahabat_")
         new = pd.read_csv(folder / "sahabat_labels.csv")
+        texts = {module: folder / name for module, name in TEXTS.items()}
+        texts = {module: pd.read_csv(path) for module, path in texts.items() if path.exists()}
 
     if not set(new["review_id"]) & set(todo["review_id"]):
         raise RuntimeError("Kaggle returned an old result, not today's labels")
     print(label.save(new))
+    for module, rows in texts.items():
+        print(module.save(rows), module.__name__)
+    if summaries not in texts:
+        print(f"::warning::No summaries came back, see https://www.kaggle.com/code/{KERNEL}")
 
 
 if __name__ == "__main__":

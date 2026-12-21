@@ -53,8 +53,8 @@ flowchart LR
     GP["Google Play<br/>reviews and<br/>store stats"]
     SC["GitHub Actions<br/>every day at 00:37<br/><b>scrape + upsert</b>"]
     REV[("<b>reviews</b><br/>one Parquet file<br/>per month")]
-    LLM["Kaggle, free GPU<br/><b>Sahabat-AI 9B</b><br/>labels what's new"]
-    LAB[("<b>labels</b><br/>topics, sentiment,<br/>confidence")]
+    LLM["Kaggle, free GPU<br/><b>Sahabat-AI 9B</b><br/>labels and stories"]
+    LAB[("<b>labels + stories</b><br/>topics, sentiment,<br/>what stood out")]
     DB["<b>DuckDB</b><br/>joins and<br/>queries"]
     APP["<b>Streamlit</b><br/>dashboard"]
 
@@ -160,6 +160,18 @@ The first full run looked fine until a closer look at the labels. *"I paid but I
 
 I rewrote the two topics, tested them on 200 reviews, and labeled everything again. **2,746 reviews moved from Subscription to Payment**, and what had looked like a small topic turned out to be the biggest complaint of 2025.
 
+### Finding the story
+
+Numbers say *how much* people complained, not *what happened*. So the dashboard also looks for a story in every day and week:
+
+1. **Counting finds it.** Which words are suddenly used at least 8× more than in the half year before? One week in January 2026, "arsenal" came up 6 times instead of the usual 0.04.
+2. **Sahabat-AI explains it.** It reads only the reviews with those words, and writes: *"People were unhappy that Vidio showed Real Madrid vs Monaco instead of Inter vs Arsenal."*
+3. **Code checks it.** No made-up numbers, and no name that isn't in the reviews, or the text is thrown away.
+
+My first try, asking the model to sum up a whole week, gave the same bland "people complained about buffering" almost every time. Telling it *where to look* made the difference. Most weeks have no story, and then the dashboard doesn't show one.
+
+It can still misread things. Six texts that got the reviews wrong are hidden, and every story says it's what reviewers claimed, not checked facts.
+
 ### Short reviews matter too
 
 At first I skipped reviews with only one or two words, because "bagus" doesn't say much. That was a mistake: they averaged **4.09 stars**, against 2.38 for the longer ones. Leaving them out made the app look far worse than it is. With them, the negative share for 2026 went from about 80% to **68.34%**.
@@ -225,7 +237,7 @@ uv run streamlit run streamlit_app.py
 | Command | What it does |
 |---|---|
 | `uv run python -m vidio_reviews.update` | Collect new and edited reviews |
-| `uv run python -m scripts.label_on_kaggle` | Label new reviews on Kaggle (needs a Kaggle login, and your own username in the script) |
+| `uv run python -m scripts.label_on_kaggle` | Label new reviews and write new stories on Kaggle (needs a Kaggle login, and your own username in the script) |
 | `uv run pytest` | Run the tests |
 
 To label the full history, open [`labeling/sahabat_ai_labeling.ipynb`](labeling/sahabat_ai_labeling.ipynb) on Kaggle with a T4 GPU. The exact code of my last full run is in [`labeling/kaggle_full_run.ipynb`](labeling/kaggle_full_run.ipynb).
@@ -247,7 +259,6 @@ data/            reviews, labels and store stats, updated every day
 ## What's next
 
 - Measure the labels against 300 reviews labeled by hand
-- A summary of every day, week, month, quarter and year, written by Sahabat-AI and checked against the real numbers
 
 ## License
 

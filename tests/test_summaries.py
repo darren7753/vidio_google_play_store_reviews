@@ -94,3 +94,18 @@ def test_the_page_falls_back_when_the_numbers_changed(tmp_path):
     shown = summaries.show(done, frame(), PERIODS, NOW)
     assert shown.by_ai and [a for _, a in shown.answers] == GOOD
     assert not summaries.show(done, frame().iloc[1:-1], PERIODS, NOW).by_ai
+
+
+def test_every_period_with_other_numbers_is_written_again_newest_first(tmp_path):
+    df = frame()
+    told = store.load_stories(tmp_path)
+    jobs = summaries.pending(df, store.load_summaries(tmp_path), told, date(2026, 12, 13))
+    ends = [job.period.end for job in jobs]
+    assert ends == sorted(ends, reverse=True)
+    done = pd.DataFrame(
+        [{"grain": j.period.grain, "start": pd.Timestamp(j.period.start), "facts": summaries.fingerprint(j.answers), "words": "[]", "text": "x", "writer": summaries.WRITER} for j in jobs]
+    )
+    assert summaries.pending(df, done, told, date(2026, 12, 13)) == []
+    edited = df.assign(day=df["day"].where(df["review_id"] != "0", pd.Timestamp("2026-12-02")))
+    again = {(j.period.grain, j.period.start) for j in summaries.pending(edited, done, told, date(2026, 12, 13))}
+    assert ("Daily", date(2026, 12, 1)) in again and ("Yearly", date(2026, 1, 1)) not in again

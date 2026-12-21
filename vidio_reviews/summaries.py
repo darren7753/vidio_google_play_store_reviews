@@ -25,7 +25,7 @@ from vidio_reviews.periods import Period, all_periods, compared_with
 QUESTIONS = ("Is it better or worse?", "Is it a trend?", "What is behind it?", "What are people saying?")
 TRIES = 5
 SLOTS = 2
-RECENT = {"Daily": 21, "Weekly": 6, "Monthly": 3, "Quarterly": 2, "Yearly": 2}  # periods the daily job looks at
+GRAINS = ("Yearly", "Quarterly", "Monthly", "Weekly", "Daily")
 
 PROMPT = """You are a senior data analyst at Vidio, an Indonesian streaming app. You write the summary at the top of a \
 dashboard about its Google Play reviews, for a busy product manager. This one covers {period}{compare}.
@@ -180,18 +180,21 @@ def make_job(df: pd.DataFrame, told: pd.DataFrame, periods: list[Period], period
     return Job(period, before, found, tuple(voices), words)
 
 
-def pending(df: pd.DataFrame, done: pd.DataFrame, told: pd.DataFrame, end: date, everything: bool = False) -> list[Job]:
-    """Periods whose summary is missing, or was written for other numbers."""
+def pending(df: pd.DataFrame, done: pd.DataFrame, told: pd.DataFrame, end: date) -> list[Job]:
+    """Periods whose summary is missing, or was written for other numbers, newest first.
+
+    People can edit a review from years ago, so this looks at every period, not only recent ones.
+    """
     have = done[done["writer"] == WRITER]
     have = set(zip(have["grain"], have["start"].dt.date, have["facts"]))
     jobs = []
-    for grain, recent in RECENT.items():
+    for grain in GRAINS:
         periods = all_periods(grain, end)
-        for period in periods if everything else periods[-recent:]:
+        for period in periods:
             job = make_job(df, told, periods, period)
             if job and (grain, period.start, fingerprint(job.answers)) not in have:
                 jobs.append(job)
-    return jobs
+    return sorted(jobs, key=lambda job: job.period.end, reverse=True)
 
 
 def write(model: Labeler, job: Job, slot: int = 0) -> tuple[str | None, list[str]]:
