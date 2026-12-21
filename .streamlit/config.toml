@@ -1,7 +1,8 @@
-# Vidio's brand colors (brandfetch.com/vidio.com): Torch Red #FC0F3A, Yellow
-# Orange #FFB23E and Dark Burgundy #7D0C0C. In charts, red is negative and
-# yellow is positive, a pair that stays distinct for color-blind people.
-# Burgundy is for links and small text on white, where it reads best.
+# Three jobs, three sets of colors:
+# - Vidio's red (#FC0F3A) is for the interface: active buttons and links.
+# - Blue, from Vidio's website, is for ordinary numbers in charts.
+# - Green, yellow and red mean good, neutral and bad, and nothing else.
+# Chart colors were checked for color blindness in both modes.
 
 [browser]
 gatherUsageStats = false
@@ -24,31 +25,33 @@ paddingBottom = "3rem"
 [theme.light]
 primaryColor = "#FC0F3A"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F7F6F6"
-textColor = "#1E1E1E"
-linkColor = "#7D0C0C"
-borderColor = "#E6E4E4"
-redColor = "#FC0F3A"
-redTextColor = "#7D0C0C"
-yellowColor = "#FFB23E"
-yellowTextColor = "#8A5200"
-grayColor = "#5F5E61"
-chartCategoricalColors = ["#FC0F3A", "#FFB23E", "#7D0C0C"]
-chartSequentialColors = ["#FFE9ED", "#FFD0D8", "#FFAAB8", "#FF7F94", "#FE5472", "#FC0F3A", "#DD0D31", "#BC0D27", "#9C0C19", "#7D0C0C"]
-dataframeBorderColor = "#E6E4E4"
-dataframeHeaderBackgroundColor = "#FAF9F9"
+secondaryBackgroundColor = "#F5F6F8"
+textColor = "#1A1C21"
+linkColor = "#C40D2E"
+borderColor = "#E3E5EA"
+redColor = "#E5484D"
+yellowColor = "#F2A600"
+greenColor = "#0FA37F"
+blueColor = "#348BF4"
+grayColor = "#5B606B"
+chartCategoricalColors = ["#348BF4", "#F47230", "#00B894", "#F2A600"]
+chartSequentialColors = ["#CAE2FF", "#B0D3FD", "#93C2FB", "#74B0F9", "#559DF6", "#348BF4", "#2676DB", "#1D62BA", "#154E97", "#0E3B75"]
+dataframeBorderColor = "#E3E5EA"
+dataframeHeaderBackgroundColor = "#F9FAFB"
 
 [theme.dark]
 primaryColor = "#FC0F3A"
-backgroundColor = "#0F0F10"
-secondaryBackgroundColor = "#1E1E1E"
-textColor = "#F7F5F5"
-linkColor = "#FFB23E"
-borderColor = "#2E2C2D"
-redColor = "#FC0F3A"
-yellowColor = "#FFB23E"
-grayColor = "#9B989A"
-chartCategoricalColors = ["#FC0F3A", "#FFB23E", "#FF7F94"]
-chartSequentialColors = ["#4A0708", "#7D0C0C", "#9C0C19", "#BC0D27", "#DD0D31", "#FC0F3A", "#FE5472", "#FF7F94", "#FFAAB8", "#FFD0D8"]
-dataframeBorderColor = "#2E2C2D"
-dataframeHeaderBackgroundColor = "#181718"
+backgroundColor = "#0F1012"
+secondaryBackgroundColor = "#1C1D21"
+textColor = "#F2F4F8"
+linkColor = "#FF7F94"
+borderColor = "#2A2C32"
+redColor = "#E5484D"
+yellowColor = "#D28E05"
+greenColor = "#0FA37F"
+blueColor = "#348BF4"
+grayColor = "#9498A1"
+chartCategoricalColors = ["#348BF4", "#E76624", "#00A888", "#D28E05"]
+chartSequentialColors = ["#0E3B75", "#154E97", "#1D62BA", "#2676DB", "#348BF4", "#559DF6", "#74B0F9", "#93C2FB", "#B0D3FD", "#CAE2FF"]
+dataframeBorderColor = "#2A2C32"
+dataframeHeaderBackgroundColor = "#17181B"

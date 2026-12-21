@@ -201,7 +201,7 @@ Some choices behind it:
 
 - **Every point covers the same number of days.** "12 months" is 13 blocks of 4 weeks, not calendar months, so a half-finished month never looks like a drop.
 - **"Unusual" has a definition.** A day is flagged when it has at least twice its usual number of negative reviews *and* is well outside the normal range of the eight weeks before.
-- **Vidio's own colors.** Red for negative and yellow for positive, which stay distinct for color-blind people, in light and dark mode.
+- **Colors have fixed jobs.** Vidio's red is for buttons and links, blue is for ordinary numbers, and green, yellow and red only ever mean good, neutral and bad. It works in light and dark mode.
 
 ## Run it yourself
 

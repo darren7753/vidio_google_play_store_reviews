@@ -59,12 +59,12 @@ with box:
             "topic": st.column_config.TextColumn("Topic", width="medium"),
             "reviews": st.column_config.NumberColumn("Negative reviews", format="localized"),
             "share": st.column_config.ProgressColumn(
-                "Share", format="%.2f%%", min_value=0, max_value=float(share.max()), color="primary"
+                "Share", format="%.2f%%", min_value=0, max_value=float(share.max()), color="blue"
             ),
             "change": st.column_config.NumberColumn(
                 "Change", format="%+.2f pts", help=f"Change in share vs. the {st.session_state['period']} before"
             ),
-            "trend": st.column_config.LineChartColumn("Share over time", y_min=0, color="primary", width="medium"),
+            "trend": st.column_config.LineChartColumn("Share over time", y_min=0, color="blue", width="medium"),
         },
     )
 topic = table.index[picked.selection.rows[0] if picked.selection.rows else 0]
