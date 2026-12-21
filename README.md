@@ -186,7 +186,7 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
 
 <table>
   <tr>
-    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-dark.webp"><img src="docs/media/overview-light.webp" alt="Overview page with the average rating, sentiment over time, top complaints and unusual days"></picture></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-dark.webp"><img src="docs/media/overview-light.webp" alt="Overview page with a short summary, four key numbers, the trend, the complaints behind it and real reviews"></picture></td>
     <td width="50%"><img src="docs/media/topics.webp" alt="Topics page with every topic's share, change and trend, and a closer look at Ads"></td>
   </tr>
   <tr>
@@ -199,7 +199,7 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
   </tr>
   <tr>
     <td><b>Releases.</b> Was the new version received better or worse than the one before, and what did people complain about?</td>
-    <td><b>Reviews.</b> Search and filter the real reviews. Each one shows what Sahabat-AI thought of it, and how sure it was.</td>
+    <td><b>Reviews.</b> Search and filter the real reviews. Each one shows its topics and sentiment, and how sure Sahabat-AI was of both.</td>
   </tr>
 </table>
 
@@ -231,7 +231,7 @@ uv run streamlit run streamlit_app.py
 To label the full history, open [`labeling/sahabat_ai_labeling.ipynb`](labeling/sahabat_ai_labeling.ipynb) on Kaggle with a T4 GPU. The exact code of my last full run is in [`labeling/kaggle_full_run.ipynb`](labeling/kaggle_full_run.ipynb).
 
 ```text
-vidio_reviews/   scraping, storage and labeling
+vidio_reviews/   scraping, storage, labeling and the definition of every metric
 scripts/         the daily Kaggle run, and the one-off import of the 2023 data
 labeling/        notebooks, and the app for labeling by hand
 dashboard/       data, charts and the four pages
@@ -247,7 +247,7 @@ data/            reviews, labels and store stats, updated every day
 ## What's next
 
 - Measure the labels against 300 reviews labeled by hand
-- A short weekly summary, written by Sahabat-AI
+- A summary of every day, week, month, quarter and year, written by Sahabat-AI and checked against the real numbers
 
 ## License
 
