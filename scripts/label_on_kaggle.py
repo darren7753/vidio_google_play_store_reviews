@@ -22,8 +22,8 @@ NOTEBOOK = Path(__file__).resolve().parent.parent / "labeling" / "sahabat_ai_lab
 KERNEL = "mathewdarrenkusuma/vidio-sahabat-ai-daily"
 KAGGLE = ["uvx", "--with", "six", "kaggle@2.2.5"]  # six is missing from its own requirements
 TEXTS = {stories: "sahabat_stories.csv", summaries: "sahabat_summaries.csv"}
-MAX_GPU_SECONDS = 1800
-MAX_WAIT_SECONDS = 3600  # includes time in Kaggle's queue
+MAX_GPU_SECONDS = 2700
+MAX_WAIT_SECONDS = 5400  # includes time in Kaggle's queue
 
 
 def kaggle(*args: str) -> str:
@@ -93,7 +93,7 @@ def main() -> None:
     for module, rows in texts.items():
         print(module.save(rows), module.__name__)
     if summaries not in texts:
-        print(f"::warning::No summaries came back, see https://www.kaggle.com/code/{KERNEL}")
+        print(f"::warning::No new summaries came back, see https://www.kaggle.com/code/{KERNEL}")
 
 
 if __name__ == "__main__":
