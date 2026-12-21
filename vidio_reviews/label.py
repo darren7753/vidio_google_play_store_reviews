@@ -146,13 +146,16 @@ def default_build() -> str:
 class Labeler:
     """Runs llama-server for as long as the `with` block lasts."""
 
-    def __init__(self, build: str | None = None, model: tuple[str, str] | None = None, port: int = 8377):
+    def __init__(self, build: str | None = None, model: tuple[str, str] | None = None, port: int = 8377,
+                 context: int = CONTEXT, slots: int | None = None):  # fmt: skip
         self.build = build or default_build()
         self.model = model or MODEL
         self.url = f"http://127.0.0.1:{port}"
         # Each question keeps its own slots, so its instructions stay cached.
         self.workers = 1 if self.build == "cpu" else 4
         self.port = port
+        self.context = context
+        self.slots = slots or self.workers * len(QUESTIONS)
 
     def __enter__(self):
         folder = CACHE / f"llama-b13559-{self.build}"
@@ -172,11 +175,10 @@ class Labeler:
             if "CUDA" not in found.stdout + found.stderr:
                 raise RuntimeError(f"llama.cpp can't see the GPU:\n{found.stdout}{found.stderr}")
         model = download(*self.model)
-        slots = self.workers * len(QUESTIONS)
         self.log = open(CACHE / "server.log", "w+")
         self.process = subprocess.Popen(
             [binary, "-m", model, "--port", str(self.port), "--host", "127.0.0.1",
-             "-c", str(CONTEXT * slots), "-np", str(slots), "--no-webui",
+             "-c", str(self.context * self.slots), "-np", str(self.slots), "--no-webui",
              "--swa-full",  # without this, Gemma 2 recomputes the instructions for every review
              "-ngl", "0" if self.build == "cpu" else "99"],
             env=env, stdout=self.log, stderr=subprocess.STDOUT,
@@ -205,6 +207,13 @@ class Labeler:
         self.process.wait(timeout=30)
         self.log.close()
 
+    def complete(self, body: dict) -> dict:
+        request = urllib.request.Request(
+            self.url + "/completion", json.dumps(body).encode(), {"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(request, timeout=300) as response:
+            return json.load(response)
+
     def _ask(self, question: str, review: str, worker: int, chosen: tuple[str, ...] = ()) -> tuple[str, float]:
         body = {
             "prompt": build_prompt(question, review, chosen),
@@ -214,11 +223,7 @@ class Labeler:
             "cache_prompt": True,
             "id_slot": list(QUESTIONS).index(question) * self.workers + worker,
         }
-        request = urllib.request.Request(
-            self.url + "/completion", json.dumps(body).encode(), {"Content-Type": "application/json"}
-        )
-        with urllib.request.urlopen(request, timeout=300) as response:
-            answer = json.load(response)
+        answer = self.complete(body)
         # "Other" means no clear topic, so it can never be an extra one.
         exclude = (*chosen, "other", *(OPPOSITE[c] for c in chosen if c in OPPOSITE)) if chosen else ()
         return pick(question, answer["completion_probabilities"][0]["top_logprobs"], exclude)

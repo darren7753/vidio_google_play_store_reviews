@@ -27,5 +27,6 @@ with st.container(horizontal=True, vertical_alignment="center"):
         ui.freshness(data.last_full_day(data.data_version()))
         ui.about()
 
-ui.pick_view()
+if page.url_path != "releases":  # it always shows the last 12 months
+    ui.pick_view()
 page.run()

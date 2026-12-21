@@ -36,6 +36,11 @@ LABEL_TYPES = {
     "topic3_conf": "float32",
 }
 
+# `words` is JSON: [[word, mentions, usual], ...]. `text` is empty when no text passed the checks.
+STORY_COLUMNS = ["grain", "start", "words", "mentions", "text", "writer"]
+# `facts` is a fingerprint of the numbers the text was written for.
+SUMMARY_COLUMNS = ["grain", "start", "facts", "words", "text", "writer"]
+
 
 def conform(df: pd.DataFrame, types: dict[str, str] = REVIEW_TYPES) -> pd.DataFrame:
     """Keep only the schema's columns, with fixed types."""
@@ -113,3 +118,36 @@ def upsert_app_stats(row: dict, data_dir: Path = DATA_DIR) -> None:
     df = df.drop_duplicates("date", keep="last").sort_values("date")
     data_dir.mkdir(parents=True, exist_ok=True)
     df.to_parquet(path, compression="zstd", index=False)
+
+
+def load_stories(data_dir: Path = DATA_DIR) -> pd.DataFrame:
+    path = data_dir / "stories.parquet"
+    if not path.exists():
+        return pd.DataFrame(columns=STORY_COLUMNS).astype({"start": "datetime64[us]", "mentions": "int64"})
+    return pd.read_parquet(path)
+
+
+def save_stories(new: pd.DataFrame, data_dir: Path = DATA_DIR) -> int:
+    """Add stories, replacing earlier ones for the same period. Returns the total."""
+    old = load_stories(data_dir)
+    new = new[STORY_COLUMNS].assign(start=pd.to_datetime(new["start"]).astype("datetime64[us]"))
+    df = pd.concat([old, new]) if len(old) else new
+    df = df.drop_duplicates(["grain", "start"], keep="last").sort_values(["grain", "start"])
+    df.to_parquet(data_dir / "stories.parquet", compression="zstd", index=False)
+    return len(df)
+
+
+def load_summaries(data_dir: Path = DATA_DIR) -> pd.DataFrame:
+    path = data_dir / "summaries.parquet"
+    if not path.exists():
+        return pd.DataFrame(columns=SUMMARY_COLUMNS).astype({"start": "datetime64[us]"})
+    return pd.read_parquet(path)
+
+
+def save_summaries(new: pd.DataFrame, data_dir: Path = DATA_DIR) -> int:
+    old = load_summaries(data_dir)
+    new = new[SUMMARY_COLUMNS].assign(start=pd.to_datetime(new["start"]).astype("datetime64[us]"))
+    df = pd.concat([old, new]) if len(old) else new
+    df = df.drop_duplicates(["grain", "start"], keep="last").sort_values(["grain", "start"])
+    df.to_parquet(data_dir / "summaries.parquet", compression="zstd", index=False)
+    return len(df)

@@ -10,18 +10,19 @@ NO_LABEL = "Not labeled yet"
 reviews, view = ui.current()
 
 day = st.session_state.get("r_day")
-SCOPES = {
-    "period": f"{view.now.name[0].upper()}{view.now.name[1:]}",
-    "trend": f"{view.trend_name[0].upper()}{view.trend_name[1:]}",
-    "all": "Since 2023",
-}
-scope = st.session_state.get("r_scope") or "period"
+SCOPES = {"now": view.now.title[0].upper() + view.now.title[1:]}
+if view.before:
+    SCOPES["before"] = view.before.heading
+SCOPES["all"] = "Since 2023"
+if st.session_state.get("r_scope") not in SCOPES:
+    st.session_state["r_scope"] = "now"
+scope = st.session_state["r_scope"]
 if day:
     rows = reviews[reviews["day"] == pd.Timestamp(day)]
 elif scope == "all":
     rows = reviews
 else:
-    rows = data.within(reviews, view.now) if scope == "period" else data.within_trend(reviews, view)
+    rows = data.within(reviews, view.now if scope == "now" else view.before)
 
 
 def clear_filters() -> None:
@@ -30,7 +31,7 @@ def clear_filters() -> None:
 
 
 if not day:
-    st.pills("Search in", list(SCOPES), default="period", required=True, format_func=SCOPES.get, key="r_scope")
+    st.pills("Search in", list(SCOPES), required=True, format_func=SCOPES.get, key="r_scope")
 
 with st.container(horizontal=True, vertical_alignment="center"):
     query = st.text_input(

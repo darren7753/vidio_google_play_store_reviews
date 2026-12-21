@@ -1,5 +1,6 @@
 """Pieces shared by the pages."""
 
+import re
 from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
@@ -26,20 +27,30 @@ def nice_date(day: date) -> str:
 
 def pick_view() -> None:
     """The toolbar: how to split time, and which period to look at."""
+    # Streamlit forgets widget values when a button opens another page, while the
+    # browser still shows them. So the choices are also kept here and put back.
+    kept = st.session_state.setdefault("kept", {})
     end = data.last_full_day(data.data_version())
     with st.container(horizontal=True, vertical_alignment="center"):
+        if "grain" not in st.session_state and "grain" in kept:
+            st.session_state["grain"] = kept["grain"]
         grain = st.segmented_control(
-            "Split time by", list(data.GRAINS), default=data.DEFAULT_GRAIN, required=True, key="grain",
-            bind="query-params", label_visibility="collapsed",
+            "Split time by", list(data.GRAINS), default=None if "grain" in st.session_state else data.DEFAULT_GRAIN,
+            required=True, key="grain", bind="query-params", label_visibility="collapsed",
         )  # fmt: skip
+        kept["grain"] = grain
         periods = data.all_periods(grain, end)
-        default = data.default_period(periods)
-        newest_first = periods[::-1]
-        period = st.selectbox(
-            "Period", newest_first, index=newest_first.index(default), format_func=lambda p: p.label,
-            key=f"period_{grain}_{end}", label_visibility="collapsed", width=250,
-        )  # fmt: skip
-    st.session_state["view"] = data.make_view(periods, period)
+        starts = [p.start for p in reversed(periods)]
+        labels = {p.start: p.label for p in periods}
+        key = f"period_{grain}"
+        if st.session_state.get(key) not in starts:
+            saved = kept.get(key)
+            st.session_state[key] = saved if saved in starts else starts[0]
+        start = st.selectbox(
+            "Period", starts, format_func=labels.get, key=key, label_visibility="collapsed", width=270
+        )
+        kept[key] = start
+    st.session_state["view"] = data.make_view(periods, next(p for p in periods if p.start == start))
 
 
 def current() -> tuple[pd.DataFrame, data.View]:
@@ -75,10 +86,42 @@ def change(now: float, before: float | None, *, points: bool = False, digits: in
 
 def show_reviews(**filters) -> None:
     """Open the Reviews page with filters already set."""
-    defaults = {"q": "", "topics": [], "sentiments": [], "stars": [], "release": None, "day": None, "scope": "period"}
+    defaults = {"q": "", "topics": [], "sentiments": [], "stars": [], "release": None, "day": None, "scope": "now"}
     for key, value in (defaults | filters).items():
         st.session_state[f"r_{key}"] = value
     st.switch_page(REVIEWS_PAGE)
+
+
+def highlight(text: str) -> str:
+    """Bold the main numbers and the topics, for quick reading."""
+    text = text.replace("$", "\\$").replace("_", "\\_")
+    text = re.sub(r"\b(\d[\d,]*(?:\.\d+)?(?:%| stars| reviews?))(?!\w)", r"**\1**", text)
+    for label in data.TOPIC_LABELS.values():
+        if label != "Other":
+            text = text.replace(label, f"**{label}**", 1)
+    return text
+
+
+def summary_card(reviews: pd.DataFrame, view: data.View) -> None:
+    shown = data.summary_of(reviews, view, data.data_version())
+    box, controls = card(f"Summary of {view.now.title}", f"Compared with {view.before.compared_name}" if view.before else None)
+    if shown.by_ai:
+        controls.badge("Written by Sahabat-AI", icon=":material/auto_awesome:", color="gray")
+    with box:
+        st.markdown(highlight(shown.text))
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            if shown.by_ai:
+                st.caption(
+                    ":material/info: Written by AI, so it can make mistakes. Its numbers are checked against the data. "
+                    "The rest is what reviewers said, not proven facts."
+                )
+            if shown.words:
+                listed = ", ".join(word for word, _, _ in shown.words[:3])
+                help = "These words were used far more than in the half year before: " + ", ".join(
+                    f"{word} {mentions}× (usually {usual:.2f})" for word, mentions, usual in shown.words
+                )
+                if st.button(f"Read reviews about {listed}", icon=":material/arrow_forward:", type="tertiary", help=help):
+                    show_reviews(q=shown.words[0][0])
 
 
 def topic_list(row) -> list[str]:
@@ -142,7 +185,7 @@ def about() -> None:
             "It makes mistakes, so read the totals as a guide and check the reviews themselves.\n\n"
             "**Periods**\n\n"
             "Weeks are ISO weeks, Monday to Sunday. A period marked *so far* isn't finished, so it's compared with "
-            "the same number of days of the one before.\n\n"
+            "the same number of days of the one before. The main trends always show every full month since 2023.\n\n"
             "**Privacy**\n\n"
             "Reviewer names and photos are never stored.\n\n"
             f"An independent project, not affiliated with Vidio. [Source code]({REPO})"

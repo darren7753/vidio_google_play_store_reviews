@@ -11,20 +11,24 @@ END = date(2026, 12, 19)  # a Saturday
 
 
 @pytest.mark.parametrize("grain", list(data.GRAINS))
-@pytest.mark.parametrize("page", ["overview", "topics", "releases", "reviews"])
+@pytest.mark.parametrize("page", ["overview", "topics", "reviews"])
 def test_every_page_runs_for_every_grain(page, grain):
     app = AppTest.from_file("../streamlit_app.py", default_timeout=60)
     app.session_state["grain"] = grain
     app.switch_page(f"dashboard/pages/{page}.py").run()
     assert not app.exception, app.exception
-    picker = next(s for s in app.selectbox if s.key.startswith("period_"))
-    picker.select_index(len(picker.options) - 1).run()  # the oldest period, which has nothing before it
+    oldest = data.all_periods(grain, app.session_state["view"].now.end)[0]
+    app.selectbox(key=f"period_{grain}").set_value(oldest.start).run()  # it has nothing before it
     assert not app.exception, app.exception
+    assert app.session_state["view"].before is None
 
 
-def test_weekly_opens_on_the_latest_full_iso_week():
-    now = data.default_period(data.all_periods("Weekly", END))
-    assert (now.start, now.end, now.label) == (date(2026, 12, 7), date(2026, 12, 13), "2026-W50 (7 Dec – 13 Dec)")
+def test_every_grain_opens_on_the_latest_period():
+    app = AppTest.from_file("../streamlit_app.py", default_timeout=60)
+    for grain in data.GRAINS:
+        app.session_state["grain"] = grain
+        app.run()
+        assert app.session_state["view"].now.end == data.last_full_day(data.data_version())
 
 
 def test_iso_week_year_differs_from_the_calendar_year():
@@ -34,7 +38,7 @@ def test_iso_week_year_differs_from_the_calendar_year():
 
 def test_unfinished_periods_compare_the_same_number_of_days():
     periods = data.all_periods("Yearly", END)
-    view = data.make_view(periods, data.default_period(periods))
+    view = data.make_view(periods, periods[-1])
     assert view.now.so_far and view.now.label == "2026, so far"
     assert (view.before.start, view.before.end) == (date(2025, 1, 1), date(2025, 12, 19))
     assert view.versus == "vs. the same days of 2025"
@@ -61,3 +65,25 @@ def test_unusual_days_name_a_real_topic():
     df = pd.DataFrame(rows, columns=["day", "topic"]).assign(sentiment="negative")
     found = data.unusual_days(df, date(2026, 3, 1), date(2026, 3, 3))
     assert found[["day", "negative", "topic"]].values.tolist() == [[bad_day, 40, "content"]]
+
+
+def test_a_button_keeps_the_picked_period_on_the_next_page():
+    app = AppTest.from_file("../streamlit_app.py", default_timeout=60).switch_page("dashboard/pages/topics.py").run()
+    app.selectbox(key="period_Weekly").set_value(date(2026, 1, 19)).run()
+    next(b for b in app.button if b.label == "See all").click().run()
+    assert not app.exception, app.exception
+    assert app.session_state["view"].now.start == date(2026, 1, 19)
+    assert len(app.dataframe[0].value) > 0
+    assert app.dataframe[0].value["written_at"].between("2026-01-19", "2026-01-26").all()
+
+
+def test_releases_ignores_the_picked_period():
+    app = AppTest.from_file("../streamlit_app.py", default_timeout=60).switch_page("dashboard/pages/releases.py").run()
+    assert not app.exception, app.exception
+    assert not [s for s in app.selectbox if s.key.startswith("period_")]
+
+
+def test_trends_only_use_full_months():
+    months = data.full_months(date(2026, 12, 19))
+    assert (months[0], months[-1]) == (pd.Timestamp("2023-01-01"), pd.Timestamp("2026-11-01"))
+    assert data.full_months(date(2026, 12, 31))[-1] == pd.Timestamp("2026-12-01")

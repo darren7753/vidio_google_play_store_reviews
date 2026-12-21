@@ -6,17 +6,19 @@ import streamlit as st
 from dashboard import charts, data, ui
 
 MIN_REVIEWS = 30
-reviews, view = ui.current()
-now = data.within_trend(reviews, view)  # one week alone has too few reviews per release
+version = data.data_version()
+end = data.last_full_day(version)
+reviews = data.load_reviews(version, end)
+now = reviews[reviews["day"] > pd.Timestamp(end) - pd.Timedelta(days=data.RELEASE_DAYS)]
 table = data.releases(now, MIN_REVIEWS)
 
 known = now["release"].notna().mean() if len(now) else 0
 st.caption(
-    f"Covers the {view.trend_name}, and only releases with at least {MIN_REVIEWS} reviews in that time. Google Play reports the app version for "
+    f"Always covers the last 12 months, and only releases with at least {MIN_REVIEWS} reviews in that time. Google Play reports the app version for "
     f"{known:.2%} of these reviews; the rest are left out."
 )
 if table.empty:
-    st.info("No release has enough reviews in this time. Try Weekly or longer.")
+    st.info("No release has enough reviews.")
     st.stop()
 
 box, _ = ui.card("Average rating by release", "Oldest to newest, by when people were using them")
@@ -49,7 +51,7 @@ tiles[1].metric(
 tiles[2].metric("Reviews", f"{row.reviews:,.0f}", border=True, height="stretch")
 tiles[3].metric(
     "First seen", ui.nice_date(row.first_day), border=True, height="stretch",
-    help="The first review from this release in the period, which can be a few days after it came out.",
+    help="The first review from this release in the last 12 months, which can be a few days after it came out.",
 )  # fmt: skip
 
 
@@ -65,7 +67,7 @@ with left:
         help="Small releases swing a lot, so look for big differences only.",
     )  # fmt: skip
     if controls.button("Read reviews", icon=":material/arrow_forward:", type="tertiary"):
-        ui.show_reviews(release=release, scope="trend")
+        ui.show_reviews(release=release, scope="all")
     with box:
         shares = pd.DataFrame({release: mix(release)})
         if previous:
@@ -74,7 +76,7 @@ with left:
         spec = charts.compare(shares, number="%.2f%%") if previous else charts.bars(shares[release], release, number="%.2f%%")
         ui.chart(spec, f"Complaints about {release}, led by {shares.index[0]}.", height=360)
 with right:
-    box, _ = ui.card("All releases", "In this time")
+    box, _ = ui.card("All releases", "In the last 12 months")
     with box:
         st.dataframe(
             table.iloc[::-1].reset_index().assign(negative=lambda d: d["negative"] * 100),
