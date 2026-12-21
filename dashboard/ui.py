@@ -93,35 +93,81 @@ def show_reviews(**filters) -> None:
 
 
 def highlight(text: str) -> str:
-    """Bold the main numbers and the topics, for quick reading."""
+    """Bold the topics and their numbers, for quick reading."""
     text = text.replace("$", "\\$").replace("_", "\\_")
-    text = re.sub(r"\b(\d[\d,]*(?:\.\d+)?(?:%| stars| reviews?))(?!\w)", r"**\1**", text)
+    text = re.sub(r"\b(\d[\d,]*\.\d+%)", r"**\1**", text)
     for label in data.TOPIC_LABELS.values():
         if label != "Other":
             text = text.replace(label, f"**{label}**", 1)
     return text
 
 
-def summary_card(reviews: pd.DataFrame, view: data.View) -> None:
+VERDICTS = {
+    "better": ("Better than {before}", ":green[:material/trending_up:]"),
+    "worse": ("Worse than {before}", ":red[:material/trending_down:]"),
+    "same": ("No clear change from {before}", ":gray[:material/trending_flat:]"),
+    "none": ("The first {grain} with labels", ":gray[:material/flag:]"),
+}
+
+
+def headline(c: data.Comparison) -> str:
+    text, icon = VERDICTS[c.verdict]
+    grain = {"Daily": "day", "Weekly": "full week", "Quarterly": "quarter", "Yearly": "year"}[c.period.grain]
+    text = text.format(before=c.before.compared_name if c.before else "", grain=grain)
+    worse = [t for t in c.movers() if t.change > 0]
+    better = [t for t in c.movers() if t.change < 0]
+    if c.verdict == "worse" and worse:
+        text += f", mostly because of {data.TOPIC_LABELS[worse[0].name]}"
+    elif c.verdict == "better" and better:
+        text += f", mostly because of fewer complaints about {data.TOPIC_LABELS[better[0].name]}"
+    elif c.verdict in ("same", "better") and worse:
+        text += f", but more complaints about {data.TOPIC_LABELS[worse[0].name]}"
+    elif c.verdict in ("same", "worse") and better:
+        text += f", {'but' if c.verdict == 'worse' else 'though'} fewer complaints about {data.TOPIC_LABELS[better[0].name]}"
+    return f"{icon} {text}"
+
+
+def verdict_card(reviews: pd.DataFrame, view: data.View, c: data.Comparison) -> None:
     shown = data.summary_of(reviews, view, data.data_version())
-    box, controls = card(f"Summary of {view.now.title}", f"Compared with {view.before.compared_name}" if view.before else None)
-    if shown.by_ai:
-        controls.badge("Written by Sahabat-AI", icon=":material/auto_awesome:", color="gray")
-    with box:
+    with st.container(border=True):
+        st.subheader(headline(c), anchor=False)
         st.markdown(highlight(shown.text))
         with st.container(horizontal=True, vertical_alignment="center", gap="small"):
             if shown.by_ai:
                 st.caption(
-                    ":material/info: Written by AI, so it can make mistakes. Its numbers are checked against the data. "
-                    "The rest is what reviewers said, not proven facts."
+                    ":material/auto_awesome: Written by Sahabat-AI, so it can make mistakes. Its numbers are checked "
+                    "against the data. The rest is what reviewers said, not proven facts."
                 )
-            if shown.words:
-                listed = ", ".join(word for word, _, _ in shown.words[:3])
-                help = "These words were used far more than in the half year before: " + ", ".join(
-                    f"{word} {mentions}× (usually {usual:.2f})" for word, mentions, usual in shown.words
-                )
-                if st.button(f"Read reviews about {listed}", icon=":material/arrow_forward:", type="tertiary", help=help):
-                    show_reviews(q=shown.words[0][0])
+            if shown.words and st.button(
+                f"Read reviews about {shown.words[0][0]}", icon=":material/arrow_forward:", type="tertiary"
+            ):
+                show_reviews(q=shown.words[0][0])
+            for day in c.unusual.sort_values("negative", ascending=False)["day"].head(3):
+                if st.button(f"Read {day.day} {day:%b}", icon=":material/arrow_forward:", type="tertiary", key=f"day_{day:%Y%m%d}"):
+                    show_reviews(day=day.date(), sentiments=["negative"])
+
+
+def rate_delta(rate: data.Rate) -> dict:
+    """Colored only when the change is more than chance."""
+    if rate.change is None:
+        return {}
+    note = "" if rate.clear else ", not a clear change"
+    return {"delta": f"{rate.change:+.2f} pts{note}", "delta_color": "inverse" if rate.clear else "off"}
+
+
+def topic_rows(c: data.Comparison) -> pd.DataFrame:
+    return pd.DataFrame(
+        [(data.TOPIC_LABELS[t.name], t.now, t.before, t.change, t.clear) for t in c.topics],
+        columns=["topic", "now", "before", "change", "clear"],
+    ).astype({"before": float, "change": float})
+
+
+def quotes(found: pd.DataFrame) -> None:
+    for review in found.itertuples():
+        with st.container(border=True, gap="small"):
+            st.text(review.content)
+            helpful = f" · found helpful by {review.thumbs_up:,}" if review.thumbs_up else ""
+            st.caption(f"{review.score} of 5 stars · {nice_date(review.day)}{helpful}")
 
 
 def topic_list(row) -> list[str]:
@@ -183,9 +229,12 @@ def about() -> None:
             "**Who labels the reviews**\n\n"
             f"{CREDIT} It picks the sentiment, one main topic and up to two others for every review since 2023. "
             "It makes mistakes, so read the totals as a guide and check the reviews themselves.\n\n"
+            "**What a clear change is**\n\n"
+            "Numbers always move a little, and with few reviews they move a lot. A change only gets a color when it's "
+            "bigger than chance alone would produce about 19 times out of 20.\n\n"
             "**Periods**\n\n"
             "Weeks are ISO weeks, Monday to Sunday. A period marked *so far* isn't finished, so it's compared with "
-            "the same number of days of the one before. The main trends always show every full month since 2023.\n\n"
+            "the same number of days of the one before.\n\n"
             "**Privacy**\n\n"
             "Reviewer names and photos are never stored.\n\n"
             f"An independent project, not affiliated with Vidio. [Source code]({REPO})"

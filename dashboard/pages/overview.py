@@ -1,4 +1,4 @@
-"""One period next to the one before it, then the main trends."""
+"""Is it better or worse, is it a trend, what is behind it, and what do people say?"""
 
 import pandas as pd
 import streamlit as st
@@ -6,150 +6,94 @@ import streamlit as st
 from dashboard import charts, data, ui
 
 reviews, view = ui.current()
-now = data.within(reviews, view.now)
-before = data.within(reviews, view.before) if view.before else reviews.iloc[:0]
 version = data.data_version()
-end = data.last_full_day(version)
-store = data.app_stats(version)
-bad, bad_before = data.negative(now), data.negative(before)
-
-ui.summary_card(reviews, view)
-
-if now.empty:
+c = data.compare(reviews, view.now, view.before)
+if c is None:
+    st.info("Nobody wrote a review in this period.")
     st.stop()
+now = data.within(reviews, view.now)
+bad = data.negative(now)
 
+ui.verdict_card(reviews, view, c)
 
-def difference(measure, unit: str = "") -> str | None:
-    """This period minus the one before."""
-    if before.empty:
-        return None
-    change = measure(now) - measure(before)
-    return None if pd.isna(change) else f"{change:+.2f}{unit}"
-
-
-def rating(df) -> float:
-    return df["score"].mean()
-
-
-def hours(df) -> float:
-    return df["reply_hours"].median()
-
-
+against = view.versus if c.before else None
 tiles = st.columns(4)
 tiles[0].metric(
-    "Average rating", f"{rating(now):.2f}", difference(rating), delta_description=view.versus,
-    icon=":material/star:", border=True, height="stretch",
-    help="Average stars of written reviews. The store rating is higher because it also counts people "
-    "who leave stars without writing anything.",
+    "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative), delta_description=against,
+    border=True, height="stretch", help="The share of all written reviews that Sahabat-AI reads as negative.",
 )  # fmt: skip
+stars = {}
+if c.stars_before is not None:
+    note = "" if c.stars_clear else ", not a clear change"
+    stars = {"delta": f"{c.stars - c.stars_before:+.2f}{note}", "delta_color": "normal" if c.stars_clear else "off"}
 tiles[1].metric(
-    "Written reviews", f"{len(now):,}", ui.change(len(now), len(before) or None), delta_color="off",
-    delta_description=view.versus, icon=":material/chat:", border=True, height="stretch",
+    "Average rating", f"{c.stars:.2f}", **stars, delta_description=against, border=True, height="stretch",
+    help="Of written reviews. The store rating is higher because it also counts people who leave stars without "
+    "writing anything.",
 )  # fmt: skip
 tiles[2].metric(
-    "Negative reviews", f"{data.negative_share(now):.2f}%", difference(data.negative_share, " pts"),
-    delta_color="inverse", delta_description=view.versus,
-    icon=":material/sentiment_dissatisfied:", border=True, height="stretch",
-    help="Of the labeled reviews, the share that Sahabat-AI reads as negative.",
+    "Reviews", f"{c.reviews:,}", ui.change(c.reviews, c.reviews_before or None), delta_color="off",
+    delta_description=against, border=True, height="stretch",
 )  # fmt: skip
+hours = now["reply_hours"].median()
+hours_before = data.within(reviews, view.before)["reply_hours"].median() if c.before else float("nan")
 tiles[3].metric(
-    "Typical reply time", "–" if pd.isna(hours(now)) else f"{hours(now):.2f} h", difference(hours, " h"),
-    delta_color="inverse", delta_description=view.versus, icon=":material/reply:", border=True, height="stretch",
-    help=f"Half of Vidio's replies come faster than this. Vidio replied to {now['replied'].mean():.2%} "
-    "of the reviews in this period.",
+    "Vidio's typical reply time", "–" if pd.isna(hours) else f"{hours:.2f} h",
+    None if pd.isna(hours - hours_before) else f"{hours - hours_before:+.2f} h", delta_color="off",
+    delta_description=against, border=True, height="stretch",
+    help=f"Half of the replies come faster than this. Vidio replied to {now['replied'].mean():.2%} of these reviews.",
 )  # fmt: skip
 
-names = [view.now.title[0].upper() + view.now.title[1:]] + ([view.before.heading] if len(before) else [])
-left, right = st.columns(2)
+METRICS = {
+    "Negative reviews": ("negative", {"number": "%.2f%%", "axis": "{value}%", "y_max": 100}),
+    "Rating": ("rating", {"number": "%.2f", "y_min": 1, "y_max": 5}),
+    "Reviews": ("reviews", {"number": "%.0f", "kind": "bar"}),
+}
+left, right = st.columns([11, 9])
 with left:
-    box, _ = ui.card("How people feel", "Share of reviews by sentiment")
+    box, controls = ui.card("Is it a trend?", view.trend_name)
+    metric = controls.segmented_control(
+        "Metric", list(METRICS), default="Negative reviews", required=True, key="metric", label_visibility="collapsed"
+    )
     with box:
-        shares = pd.DataFrame(
-            [df["sentiment"].value_counts(normalize=True).reindex(list(data.SENTIMENTS), fill_value=0) * 100
-             for df in (now, before)[: len(names)]],
-            index=names,
-        )  # fmt: skip
+        column, options = METRICS[metric]
+        values = data.trend(reviews, view)[column]
         ui.chart(
-            charts.sentiment_split(shares, data.SENTIMENTS),
-            f"{shares['negative'].iloc[0]:.2f}% negative and {shares['positive'].iloc[0]:.2f}% positive in {view.now.title}.",
+            charts.trend(values, view.ticks, metric, view.trend.index(view.now), **options),
+            f"{metric} over time, {view.trend_name.lower()}.",
+            height=340,
         )
 with right:
-    box, _ = ui.card("What they complain about", "Main topic, as a share of negative reviews")
-    with box:
-        if bad.empty:
-            st.info("No negative reviews in this period.", icon=":material/check_circle:")
-        else:
-            table = pd.DataFrame({names[0]: data.topic_counts(bad, False) / len(bad) * 100})
-            if len(bad_before):
-                table[names[1]] = data.topic_counts(bad_before, False) / len(bad_before) * 100
-            table = table.sort_values(names[0], ascending=False).rename(index=data.TOPIC_LABELS)
-            spec = (
-                charts.compare(table, number="%.2f%%")
-                if len(table.columns) > 1
-                else charts.bars(table[names[0]], "Share", number="%.2f%%")
-            )
-            ui.chart(spec, f"The biggest complaint is {table.index[0]}, at {table.iloc[0, 0]:.2f}%.", height=340)
-
-unusual = data.unusual_days(reviews, view.now.start, view.now.end)
-if len(unusual):
+    marks = f"The gray mark is {c.before.compared_name}. Colored changes are clear ones." if c.before else ""
     box, _ = ui.card(
-        "Unusual days" if view.now.grain != "Daily" else "An unusual day",
-        f"Far more negative reviews than normal in {view.now.title}",
-        help="A day counts as unusual when it has at least twice the usual number of negative reviews, and is "
-        "well outside the normal range of the eight weeks before it.",
+        "What is behind it?",
+        f"Share of all reviews that complain about it. {marks}",
+        help="These add up to the share of negative reviews, so their changes explain its change exactly.",
     )
     with box:
-        table = unusual.assign(
-            open=":material/arrow_forward: Read",
-            topic=[f"{data.TOPIC_LABELS[r.topic]} ({r.topic_share:.2%})" for r in unusual.itertuples()],
-        )[["open", "day", "negative", "usual", "topic"]]
-        st.dataframe(
-            table,
-            hide_index=True,
-            width="content",
-            column_config={
-                "open": st.column_config.ButtonColumn("", type="tertiary", key="open_day", help="Read these reviews"),
-                "day": st.column_config.DateColumn("Day", format="ddd, D MMM YYYY"),
-                "negative": st.column_config.NumberColumn("Negative reviews"),
-                "usual": st.column_config.NumberColumn("Usual", format="%.2f", help="Middle value of the 8 weeks before"),
-                "topic": st.column_config.TextColumn("Biggest complaint", help='Leaves out "Other", which has no clear topic'),
-            },
+        ui.chart(
+            charts.topics(ui.topic_rows(c), c.before.compared_name if c.before else None),
+            f"The most common complaint is {data.TOPIC_LABELS[c.topics[0].name]}, in {c.topics[0].now:.2f}% of reviews.",
+            height=340,
         )
-        if click := st.session_state.get("open_day"):
-            ui.show_reviews(day=unusual.loc[click.row, "day"].date(), sentiments=["negative"])
 
+# Complaints that clearly grew come first, then the biggest ones.
+grew = [t for t in c.movers() if t.change > 0]
+picked = [*grew, *(t for t in c.topics if t.name != "other" and t.count and t not in grew)][:2]
+if picked:
+    st.subheader("What are people saying?", anchor=False)
+    for column, topic in zip(st.columns(2), picked):
+        with column:
+            name = data.TOPIC_LABELS[topic.name]
+            why = "Clearly growing" if topic in grew else "One of the biggest complaints"
+            box, controls = ui.card(name, f"{why}, in {topic.now:.2f}% of reviews")
+            if controls.button(f"Read all {topic.count:,}", key=f"read_{topic.name}", icon=":material/arrow_forward:", type="tertiary"):
+                ui.show_reviews(topics=[topic.name], sentiments=["negative"])
+            with box:
+                ui.quotes(data.most_helpful(bad, topic.name, 2))
+
+store = data.app_stats(version)
 st.caption(
-    f"On Google Play today: **{store['rating']:.2f}** store rating from {store['ratings']:,} ratings · "
-    f"**{store['installs'] / 1e6:.2f}M** installs · latest version {store['version'].split('-')[0]}"
+    f"On Google Play: {store['rating']:.2f} store rating from {store['ratings']:,} ratings · "
+    f"{store['installs'] / 1e6:.2f}M installs · latest version {store['version'].split('-')[0]}"
 )
-
-with st.container(gap=None):
-    st.subheader("Main trends", anchor=False)
-    st.caption("Every full month since 2023. These don't change with the period picked above.")
-
-ticks = [f"{m:%b %y}" for m in data.full_months(end)]
-left, right = st.columns([3, 2])
-with left:
-    box, controls = ui.card("Reviews and sentiment", "Reviews per month")
-    split = controls.segmented_control(
-        "Show", ["Reviews", "Share"], default="Reviews", required=True, key="sentiment_view", label_visibility="collapsed"
-    )
-    with box:
-        ui.chart(
-            charts.sentiment(data.sentiment_by_month(reviews, end), ticks, data.SENTIMENTS, share=split == "Share"),
-            "Reviews per month since 2023 by sentiment.",
-        )
-with right:
-    box, _ = ui.card("Average rating", "Stars of written reviews")
-    with box:
-        monthly = data.rating_by_month(reviews, end)
-        ui.chart(
-            charts.line(monthly, ticks, "Average rating", number="%.2f", y_min=1, y_max=5),
-            f"Average rating per month since 2023, most recently {monthly.iloc[-1]:.2f}.",
-        )
-box, _ = ui.card("Biggest complaints", "Share of negative reviews, for the four biggest topics since 2023")
-with box:
-    every_bad = data.negative(reviews)
-    biggest = every_bad.loc[every_bad["topic"] != "other", "topic"].value_counts().index[:4]
-    shares = data.topic_share_by_month(every_bad, end)[list(biggest)].rename(columns=data.TOPIC_LABELS)
-    ui.chart(charts.lines(shares, ticks, number="%.2f%%", axis="{value}%"), f"Monthly share of {', '.join(shares.columns)}.")

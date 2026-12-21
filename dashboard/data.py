@@ -15,20 +15,22 @@ from vidio_reviews import periods, store, summaries
 from vidio_reviews.metrics import (  # noqa: F401  the pages use these through this module
     TOPIC_LABELS,
     TOPICS,
-    mentions,
+    Comparison,
+    Rate,
+    compare,
     negative,
     negative_share,
     topic_counts,
-    unusual_days,
     within,
 )
-from vidio_reviews.periods import DELAY_DAYS, FIRST_LABELED_DAY, Period, all_periods, compared_with  # noqa: F401
+from vidio_reviews.periods import DELAY_DAYS, FIRST_LABELED_DAY, FREQ, Period, all_periods, compared_with  # noqa: F401
 from vidio_reviews.store import DATA_DIR
 
 
 SENTIMENTS = {"positive": "Positive", "neutral": "Neutral", "negative": "Negative"}
 
-GRAINS = ["Daily", "Weekly", "Quarterly", "Yearly"]
+# How many periods the trends show: enough to see a pattern, few enough to read.
+GRAINS = {"Daily": 30, "Weekly": 26, "Quarterly": 16, "Yearly": 10}
 DEFAULT_GRAIN = "Weekly"
 RELEASE_DAYS = 365
 
@@ -39,6 +41,20 @@ class View:
 
     now: Period
     before: Period | None
+    trend: tuple[Period, ...]  # up to the latest one, whatever is picked
+
+    @property
+    def index(self) -> pd.DatetimeIndex:
+        return pd.DatetimeIndex([p.start for p in self.trend])
+
+    @property
+    def ticks(self) -> list[str]:
+        return [p.tick for p in self.trend]
+
+    @property
+    def trend_name(self) -> str:
+        unit = {"Daily": "day", "Weekly": "ISO week", "Quarterly": "quarter", "Yearly": "year"}[self.now.grain]
+        return f"By {unit}, last {len(self.trend)}"
 
     @property
     def versus(self) -> str | None:
@@ -46,7 +62,9 @@ class View:
 
 
 def make_view(periods: list[Period], now: Period) -> View:
-    return View(now, compared_with(periods, now))
+    shown = GRAINS[now.grain]
+    first = max(0, min(len(periods) - shown, periods.index(now) - 1))  # always include the picked one
+    return View(now, compared_with(periods, now), tuple(periods[first : first + shown]))
 
 
 def data_version() -> str:
@@ -108,30 +126,31 @@ def _files(kind: str) -> list[str]:
     return [str(f) for f in sorted((DATA_DIR / kind).glob("[0-9][0-9][0-9][0-9]-[0-9][0-9].parquet"))]
 
 
-def full_months(end: date) -> pd.DatetimeIndex:
-    """First days of every finished month since 2023, for the trends that ignore the picked period."""
-    months = pd.date_range(FIRST_LABELED_DAY, end, freq="MS")
-    return months[months + pd.offsets.MonthEnd(0) <= pd.Timestamp(end)]
+def bucket(df: pd.DataFrame, view: View) -> pd.Series:
+    """First day of the period each review belongs to."""
+    return df["day"].dt.to_period(FREQ[view.now.grain]).dt.start_time
 
 
-def month_of(df: pd.DataFrame) -> pd.Series:
-    return df["day"].dt.to_period("M").dt.start_time
+def trend(reviews: pd.DataFrame, view: View) -> pd.DataFrame:
+    """Reviews, average rating and negative share of each period."""
+    groups = reviews.groupby(bucket(reviews, view))
+    table = pd.DataFrame({"reviews": groups.size(), "rating": groups["score"].mean(), "negative": groups["sentiment"].agg(
+        lambda s: (s == "negative").sum() / max(s.notna().sum(), 1) * 100)})  # fmt: skip
+    return table.reindex(view.index)
 
 
-def sentiment_by_month(df: pd.DataFrame, end: date) -> pd.DataFrame:
-    table = pd.crosstab(month_of(df), df["sentiment"])
-    return table.reindex(index=full_months(end), columns=list(SENTIMENTS), fill_value=0)
+def topic_trend(reviews: pd.DataFrame, view: View) -> pd.DataFrame:
+    """Each topic's percent of all reviews in each period."""
+    bad = negative(reviews)
+    table = pd.crosstab(bucket(bad, view), bad["topic"]).reindex(index=view.index, columns=list(TOPICS), fill_value=0)
+    total = reviews[reviews["sentiment"].notna()].groupby(bucket(reviews, view)).size().reindex(view.index).replace(0, 1)
+    return table.div(total, axis=0) * 100
 
 
-def rating_by_month(df: pd.DataFrame, end: date) -> pd.Series:
-    return df.groupby(month_of(df))["score"].mean().reindex(full_months(end))
-
-
-def topic_share_by_month(bad: pd.DataFrame, end: date, every_mention: bool = False) -> pd.DataFrame:
-    """Each topic's percent of the negative reviews of a month."""
-    source = mentions(bad) if every_mention else bad
-    table = pd.crosstab(month_of(source), source["topic"]).reindex(index=full_months(end), columns=list(TOPICS), fill_value=0)
-    return table.div(bad.groupby(month_of(bad)).size().reindex(table.index).replace(0, 1), axis=0) * 100
+def most_helpful(bad: pd.DataFrame, topic: str, most: int) -> pd.DataFrame:
+    """Reviews on a topic that say something, most helpful first."""
+    about = bad[(bad["topic"] == topic) & (bad["content"].str.split().str.len() >= 5)]
+    return about.drop_duplicates("content").nlargest(most, ["thumbs_up", "topic_conf"])
 
 
 def mentioned_with(df: pd.DataFrame, topic: str) -> pd.Series:

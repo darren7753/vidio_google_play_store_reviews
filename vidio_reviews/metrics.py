@@ -1,10 +1,12 @@
 """One definition of every metric, used by the dashboard and by Sahabat-AI's summaries.
 
-`facts` turns a period into sentences with their numbers. The page falls back on
-these sentences, and Sahabat-AI may only use numbers that appear in them.
+The key idea: a topic's rate is its share of *all* reviews. The topics then add
+up to the negative share, so their changes explain its change exactly. And a
+change only counts when it's bigger than what chance alone would produce.
 """
 
 import json
+import math
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -15,7 +17,6 @@ from vidio_reviews.periods import FIRST_LABELED_DAY, Period
 
 TOPICS = {t["key"]: t for t in json.loads((Path(__file__).parent / "topics.json").read_text("utf-8"))}
 TOPIC_LABELS = {key: t["label"] for key, t in TOPICS.items()}
-FEW = 30  # with fewer negative reviews than this, shares jump around too much to compare
 
 
 def frame(reviews: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
@@ -80,12 +81,108 @@ def unusual_days(df: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
     return table.sort_values("day", ascending=False).reset_index(drop=True)
 
 
+CLEAR = 1.96  # standard errors: chance alone goes beyond this about 1 time in 20
+SMALLEST = 1.0  # points: with thousands of reviews, tiny changes pass the test but don't matter
+
+
+@dataclass(frozen=True)
+class Rate:
+    """A share of all labeled reviews, in percent, next to the period before."""
+
+    name: str
+    count: int
+    now: float
+    before: float | None
+    clear: bool  # is the change more than chance?
+
+    @property
+    def change(self) -> float | None:
+        return None if self.before is None else self.now - self.before
+
+
+def _rate(name: str, count: int, total: int, count_before: int, total_before: int) -> Rate:
+    now = count / total * 100 if total else 0.0
+    if not total or not total_before:
+        return Rate(name, count, now, None, False)
+    before = count_before / total_before * 100
+    pooled = (count + count_before) / (total + total_before)
+    error = math.sqrt(pooled * (1 - pooled) * (1 / total + 1 / total_before)) * 100
+    return Rate(name, count, now, before, bool(error) and abs(now - before) >= max(CLEAR * error, SMALLEST))
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """A period (or release) next to the one before it."""
+
+    period: Period | None
+    before: Period | None
+    reviews: int
+    reviews_before: int
+    stars: float
+    stars_before: float | None
+    stars_clear: bool
+    negative: Rate
+    topics: tuple[Rate, ...]  # biggest first; they add up to `negative`
+    unusual: pd.DataFrame
+
+    @property
+    def verdict(self) -> str:
+        """"better", "worse", "same" (no clear change) or "none" (nothing to compare with)."""
+        if self.negative.before is None:
+            return "none"
+        if not self.negative.clear:
+            return "same"
+        return "better" if self.negative.change < 0 else "worse"
+
+    def movers(self) -> list[Rate]:
+        """Topics that clearly changed, biggest change first. "Other" says nothing, so it's left out."""
+        clear = [t for t in self.topics if t.clear and t.name != "other"]
+        return sorted(clear, key=lambda t: -abs(t.change))
+
+
+def _stars_clear(now: pd.Series, before: pd.Series) -> bool:
+    if len(now) < 2 or len(before) < 2:
+        return False
+    error = math.sqrt(now.var() / len(now) + before.var() / len(before))
+    return bool(error) and abs(now.mean() - before.mean()) >= CLEAR * error
+
+
+def compare(df: pd.DataFrame, now: Period, before: Period | None) -> Comparison | None:
+    current = within(df, now)
+    if current.empty:
+        return None
+    earlier = within(df, before) if before else current.iloc[:0]
+    return compare_groups(current, earlier, now, before if len(earlier) else None, unusual_days(df, now.start, now.end))
+
+
+def compare_groups(
+    current: pd.DataFrame, earlier: pd.DataFrame, now: Period | None, before: Period | None, unusual: pd.DataFrame
+) -> Comparison:
+    """Also works for two app releases, which have no periods."""
+    bad, bad_before = negative(current), negative(earlier)
+    total, total_before = int(current["sentiment"].notna().sum()), int(earlier["sentiment"].notna().sum())
+    counts, counts_before = topic_counts(bad, False), topic_counts(bad_before, False)
+    topics = [_rate(t, int(counts[t]), total, int(counts_before[t]), total_before) for t in TOPICS]
+    return Comparison(
+        period=now,
+        before=before,
+        reviews=len(current),
+        reviews_before=len(earlier),
+        stars=float(current["score"].mean()),
+        stars_before=float(earlier["score"].mean()) if len(earlier) else None,
+        stars_clear=_stars_clear(current["score"], earlier["score"]),
+        negative=_rate("negative", len(bad), total, len(bad_before), total_before),
+        topics=tuple(sorted(topics, key=lambda t: -t.count)),
+        unusual=unusual,
+    )
+
+
 @dataclass(frozen=True)
 class Number:
     """A number as written, and what the words around it must agree with."""
 
     text: str
-    kind: str  # "reviews", "stars", "negative", "topic" or "other"
+    kind: str  # "negative", "topic" or "other"
     up: bool | None = None  # for changes: did it go up?
     topic: str | None = None  # label of the topic it belongs to
 
@@ -96,76 +193,56 @@ class Fact:
     numbers: tuple[Number, ...]
 
 
-def _change(change: float, up: str, down: str) -> tuple[str, str, bool] | None:
-    """('up', '0.27', True), or None if it rounds to nothing."""
-    if pd.isna(change) or round(abs(change), 2) == 0:
-        return None
-    return (up if change > 0 else down), f"{abs(change):.2f}", change > 0
+def overall(c: Comparison) -> Fact:
+    """How negative the period was, and whether that changed."""
+    share = f"{c.negative.now:.2f}"
+    numbers = [Number(share, "negative")]
+    if c.negative.before is None:
+        text = f"{share}% of {c.reviews:,} reviews were negative."
+        numbers.append(Number(f"{c.reviews:,}", "other"))
+    else:
+        change, was = f"{abs(c.negative.change):.2f}", f"{c.negative.before:.2f}"
+        up = c.negative.change > 0
+        numbers += [Number(was, "negative"), Number(change, "other", up)]
+        moved = f"{'up' if up else 'down'} {change} points from {was}% {c.before.when}"
+        text = f"{share}% of reviews were negative, {moved}."
+        if not c.negative.clear:
+            text += f" With {c.reviews:,} reviews, that is within the normal ups and downs."
+            numbers.append(Number(f"{c.reviews:,}", "other"))
+    return Fact(text, tuple(numbers))
 
 
-def facts(df: pd.DataFrame, now: Period, before: Period | None) -> list[Fact]:
-    current = within(df, now)
-    if current.empty:
-        return []
-    earlier = within(df, before) if before else current.iloc[:0]
-    than = before.compared_name if before else ""
+def facts(c: Comparison) -> list[Fact]:
+    """What was behind it: complaints that clearly changed, the biggest one, and days that stood out."""
     found = []
 
-    count, stars = f"{len(current):,}", f"{current['score'].mean():.2f}"
-    text, numbers = f"People wrote {count} review{'s' if len(current) != 1 else ''}", [Number(count, "reviews")]
-    if len(earlier):
-        if change := _change((len(current) / len(earlier) - 1) * 100, "more", "fewer"):
-            text += f", {change[1]}% {change[0]} than {than}"
-            numbers.append(Number(change[1], "other", change[2]))
-        else:
-            text += f", the same as {than}"
-    text += f", and gave {stars} stars on average"
-    numbers.append(Number(stars, "stars"))
-    if len(earlier):
-        if change := _change(current["score"].mean() - earlier["score"].mean(), "up", "down"):
-            text += f" ({change[0]} {change[1]})"
-            numbers.append(Number(change[1], "other", change[2]))
-        else:
-            text += " (no change)"
-    found.append(Fact(text + ".", tuple(numbers)))
+    def rate(t: Rate) -> tuple[str, Number]:
+        return f"{t.now:.2f}%", Number(f"{t.now:.2f}", "topic", topic=TOPIC_LABELS[t.name])
 
-    bad, bad_before, share = negative(current), negative(earlier), negative_share(current)
-    if pd.notna(share):
-        text, numbers = f"{share:.2f}% of the reviews were negative", [Number(f"{share:.2f}", "negative")]
-        if len(earlier) and (change := _change(share - negative_share(earlier), "up", "down")):
-            text += f", {change[0]} {change[1]} points"
-            numbers.append(Number(change[1], "other", change[2]))
-        found.append(Fact(text + ".", tuple(numbers)))
-
-    if len(bad):
-        shares = topic_counts(bad, every_mention=False) / len(bad) * 100
-        top = shares.drop("other").sort_values(ascending=False, kind="stable")
-        named = [(TOPIC_LABELS[t], f"{v:.2f}") for t, v in top.items() if v > 0][:2]
-        numbers = tuple(Number(v, "topic", topic=t) for t, v in named)
-        if len(named) == 2 and top.iloc[0] == top.iloc[1]:
-            text = f"The biggest complaints were {named[0][0]} and {named[1][0]} ({named[0][1]}% of negative reviews each)."
-            numbers = (Number(named[0][1], "negative"),)
-        elif named:
-            text = f"The biggest complaint was {named[0][0]} ({named[0][1]}% of negative reviews)"
-            text += f", then {named[1][0]} ({named[1][1]}%)." if len(named) == 2 else "."
-        if named:
-            found.append(Fact(text, numbers))
-        if min(len(bad), len(bad_before)) >= FEW:
-            moved = shares - topic_counts(bad_before, every_mention=False) / len(bad_before) * 100
-            moved = moved.drop("other").sort_values(kind="stable")
-            if moved.iloc[-1] >= 3:
-                label, value = TOPIC_LABELS[moved.index[-1]], f"{moved.iloc[-1]:.2f}"
-                found.append(Fact(f"{label} grew the most, up {value} points.", (Number(value, "topic", True, label),)))
-
-    if now.grain != "Daily":
-        unusual = unusual_days(df, now.start, now.end)
-        if len(unusual):
-            worst = unusual.loc[unusual["negative"].idxmax()]
-            many, usual = f"{worst['negative']}", f"{worst['usual']:.2f}"
-            day = f"{worst['day'].day} {worst['day']:%b}"
-            text = f"There were {len(unusual)} unusual days, the worst being {day}" if len(unusual) > 1 else f"{day} was an unusual day"
-            numbers = [Number(many, "other"), Number(usual, "other"), Number(str(worst["day"].day), "other")]
-            if len(unusual) > 1:
-                numbers.append(Number(str(len(unusual)), "other"))
-            found.append(Fact(f"{text}, with {many} negative reviews instead of about {usual}.", tuple(numbers)))
+    movers = c.movers()[:4]
+    for up, way in ((True, "more"), (False, "fewer")):
+        parts, numbers = [], []
+        for t in (t for t in movers if (t.change > 0) == up):
+            label, change = TOPIC_LABELS[t.name], f"{abs(t.change):.2f}"
+            value, number = rate(t)
+            parts.append(f"{label} ({value} of reviews, {'up' if up else 'down'} {change} points)")
+            numbers += [number, Number(change, "topic", up, label)]
+        if parts:
+            listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
+            found.append(Fact(f"Clearly {way} people complained about {listed}.", tuple(numbers)))
+    top = next((t for t in c.topics if t.name != "other" and t.count), None)
+    if top and top not in movers:
+        value, number = rate(top)
+        found.append(Fact(f"The biggest complaint was {TOPIC_LABELS[top.name]}, in {value} of reviews.", (number,)))
+    if c.before and not movers:
+        found.append(Fact("No single complaint clearly grew or shrank.", ()))
+    if len(c.unusual) and c.period.grain != "Daily":
+        worst = c.unusual.loc[c.unusual["negative"].idxmax()]
+        many, usual, day = f"{worst['negative']}", f"{worst['usual']:.2f}", f"{worst['day'].day} {worst['day']:%b}"
+        numbers = [Number(many, "other"), Number(usual, "other"), Number(str(worst["day"].day), "other")]
+        text = f"{day} stood out, with {many} negative reviews instead of the usual {usual}."
+        if len(c.unusual) > 1:
+            text = f"{len(c.unusual)} days stood out. The worst was {day}, with {many} negative reviews instead of the usual {usual}."
+            numbers.append(Number(str(len(c.unusual)), "other"))
+        found.append(Fact(text, tuple(numbers)))
     return found

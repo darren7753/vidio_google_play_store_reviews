@@ -5,6 +5,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard import data
+from vidio_reviews import metrics
 
 
 END = date(2026, 12, 19)  # a Saturday
@@ -63,14 +64,14 @@ def test_unusual_days_name_a_real_topic():
     bad_day = pd.Timestamp("2026-03-02")
     rows = calm + [(bad_day, "other")] * 30 + [(bad_day, "content")] * 10
     df = pd.DataFrame(rows, columns=["day", "topic"]).assign(sentiment="negative")
-    found = data.unusual_days(df, date(2026, 3, 1), date(2026, 3, 3))
+    found = metrics.unusual_days(df, date(2026, 3, 1), date(2026, 3, 3))
     assert found[["day", "negative", "topic"]].values.tolist() == [[bad_day, 40, "content"]]
 
 
 def test_a_button_keeps_the_picked_period_on_the_next_page():
     app = AppTest.from_file("../streamlit_app.py", default_timeout=60).switch_page("dashboard/pages/topics.py").run()
     app.selectbox(key="period_Weekly").set_value(date(2026, 1, 19)).run()
-    next(b for b in app.button if b.label == "See all").click().run()
+    next(b for b in app.button if b.label.startswith("Read all")).click().run()
     assert not app.exception, app.exception
     assert app.session_state["view"].now.start == date(2026, 1, 19)
     assert len(app.dataframe[0].value) > 0
@@ -83,7 +84,11 @@ def test_releases_ignores_the_picked_period():
     assert not [s for s in app.selectbox if s.key.startswith("period_")]
 
 
-def test_trends_only_use_full_months():
-    months = data.full_months(date(2026, 12, 19))
-    assert (months[0], months[-1]) == (pd.Timestamp("2023-01-01"), pd.Timestamp("2026-11-01"))
-    assert data.full_months(date(2026, 12, 31))[-1] == pd.Timestamp("2026-12-01")
+@pytest.mark.parametrize("grain", list(data.GRAINS))
+def test_trend_follows_the_picked_grain_and_includes_the_picked_period(grain):
+    periods = data.all_periods(grain, END)
+    for picked in (periods[0], periods[len(periods) // 2], periods[-1]):
+        view = data.make_view(periods, picked)
+        assert picked in view.trend
+        assert {p.grain for p in view.trend} == {grain}
+        assert len(view.trend) == min(data.GRAINS[grain], len(periods))

@@ -80,6 +80,11 @@ class Period:
         return f"the same days of {self.name}" if self.so_far else self.name
 
     @property
+    def when(self) -> str:
+        """'in week 49', 'on 18 Dec 2026' or 'in the same days of Q3 2026'."""
+        return f"{'on' if self.grain == 'Daily' else 'in'} {self.compared_name}"
+
+    @property
     def title(self) -> str:
         return f"{self.name}, so far" if self.so_far else self.name
 

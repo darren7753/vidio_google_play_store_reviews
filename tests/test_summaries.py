@@ -18,15 +18,15 @@ def frame():
             base | {"score": 5, "sentiment": "positive", "topic": "other"}
         ] * good
 
-    df = pd.DataFrame(rows("2026-12-01", 4, 6, "ads") + rows("2026-12-08", 9, 3, "playback") + rows("2026-12-08", 3, 0, "ads"))
+    df = pd.DataFrame(rows("2026-12-01", 12, 15, "ads") + rows("2026-12-01", 3, 0, "playback") + rows("2026-12-08", 27, 9, "playback") + rows("2026-12-08", 9, 0, "ads"))
     return df.assign(review_id=[str(i) for i in range(len(df))], content="nonton byon macet terus", app_version=None)
 
 
-FACTS = metrics.facts(frame(), NOW, BEFORE)
+C = metrics.compare(frame(), NOW, BEFORE)
+FACTS = [metrics.overall(C), *metrics.facts(C)]
 GOOD = (
-    "In week 50, people wrote 15 reviews, 50.00% more than in week 49, and the average rating fell by 1.60 to 1.80 stars. "
-    "The share of negative reviews rose by 40.00 points to 80.00%. The biggest complaint was Buffering & playback, at 75.00% of "
-    "negative reviews, and many reviewers said they couldn't watch Byon Combat 3."
+    "Buffering & playback was the main problem, in 60.00% of reviews, up 50.00 points from the week before. Many reviewers said "
+    "they couldn't watch Byon Combat 3."
 )
 
 
@@ -34,9 +34,23 @@ def check(text):
     return summaries.problem(text, FACTS, [STORY], NOW, BEFORE)
 
 
+def test_topics_add_up_to_the_negative_share():
+    assert sum(t.now for t in C.topics) == pytest.approx(C.negative.now)
+    assert sum(t.change for t in C.topics) == pytest.approx(C.negative.change)
+
+
+def test_small_changes_are_not_called_clear():
+    df = frame()
+    few = pd.concat([df[df["day"] == "2026-12-01"], df[df["day"] == "2026-12-08"].iloc[[0, 1, 2, 27, 28]]])
+    c = metrics.compare(few, NOW, BEFORE)
+    assert c.verdict == "same"
+    assert "within the normal ups and downs" in metrics.overall(c).sentence
+
+
 def test_facts_are_sentences_with_their_numbers():
-    assert FACTS[0].sentence == "People wrote 15 reviews, 50.00% more than week 49, and gave 1.80 stars on average (down 1.60)."
-    assert FACTS[1].sentence == "80.00% of the reviews were negative, up 40.00 points."
+    assert C.verdict == "worse"
+    assert FACTS[0].sentence == "80.00% of reviews were negative, up 30.00 points from 50.00% in week 49."
+    assert FACTS[1].sentence == "Clearly more people complained about Buffering & playback (60.00% of reviews, up 50.00 points)."
 
 
 def test_a_correct_text_passes():
@@ -46,26 +60,22 @@ def test_a_correct_text_passes():
 @pytest.mark.parametrize(
     "old,new,reason",
     [
-        ("80.00%", "81.00%", "unknown number 81.00"),
-        ("80.00%", "80%", "unknown number 80"),
-        ("negative reviews rose by 40.00", "negative reviews fell by 40.00", "wrong words around 40.00"),
-        ("rating fell by", "rating rose by", "wrong words around 1.60"),
-        ("share of negative reviews rose", "share of positive reviews rose", "wrong words around 80.00"),
-        ("was Buffering & playback, at", "was Ads, at", "wrong words around 75.00"),
+        ("in 60.00%", "in 61.00%", "unknown number 61.00"),
+        ("in 60.00%", "in 60%", "unknown number 60"),
+        ("up 50.00 points", "down 50.00 points", "wrong words around 50.00"),
+        ("Buffering & playback was", "Login & OTP was", "wrong words around 60.00"),
         ("Byon Combat 3", "Byon Combat 4", "unknown number 4"),
         ("Byon Combat 3", "the Liverpool match", "unknown name Liverpool"),
-        ("15 reviews, ", "reviews, ", "left out reviews"),
     ],
 )
 def test_wrong_texts_are_rejected(old, new, reason):
     assert old in GOOD
-    assert check(GOOD.replace(old, new)) == reason
+    assert check(GOOD.replace(old, new, 1)) == reason
 
 
 def test_the_page_falls_back_when_the_numbers_changed(tmp_path):
-    row = {"grain": "Weekly", "start": "2026-12-07", "facts": summaries.fingerprint(FACTS), "words": "[]", "text": GOOD, "writer": summaries.WRITER}
+    row = {"grain": "Weekly", "start": "2026-12-07", "facts": summaries.fingerprint(FACTS[1:]), "words": "[]", "text": GOOD, "writer": summaries.WRITER}
     store.save_summaries(pd.DataFrame([row]), tmp_path)
     done = store.load_summaries(tmp_path)
     assert summaries.show(done, frame(), NOW, BEFORE) == summaries.Shown(GOOD, True, [])
-    later = summaries.show(done, frame().iloc[1:-1], NOW, BEFORE)
-    assert not later.by_ai and later.text.startswith("People wrote 14 reviews")
+    assert not summaries.show(done, frame().iloc[1:-1], NOW, BEFORE).by_ai

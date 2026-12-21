@@ -4,8 +4,8 @@ import pandas as pd
 import streamlit as st
 
 COLORS = {
-    "light": {"positive": "#0FA37F", "neutral": "#F2A600", "negative": "#E5484D", "muted": "#C3C7D0", "surface": "#FFFFFF"},
-    "dark": {"positive": "#0FA37F", "neutral": "#D28E05", "negative": "#E5484D", "muted": "#565B66", "surface": "#0F1012"},
+    "light": {"main": "#348BF4", "soft": "#BBD8FB", "positive": "#0B8A6B", "negative": "#D93A40", "ink": "#6B7280", "text": "#1A1C21", "surface": "#FFFFFF"},
+    "dark": {"main": "#348BF4", "soft": "#26466F", "positive": "#2CC29C", "negative": "#FF7B7F", "ink": "#9498A1", "text": "#F2F4F8", "surface": "#0F1012"},
 }  # fmt: skip
 GRID = {"left": 14, "right": 16, "top": 12, "bottom": 4, "containLabel": True}
 LEGEND = {"top": 0, "left": 0, "icon": "roundRect", "itemWidth": 10, "itemHeight": 10, "itemGap": 18}
@@ -19,58 +19,95 @@ def _time_axis(gap: bool) -> dict:
     return {"type": "category", "boundaryGap": gap, "axisTick": {"show": False}, "axisLabel": {"hideOverlap": True}}
 
 
-def sentiment(table: pd.DataFrame, labels: list[str], names: dict[str, str], share: bool) -> dict:
-    """Stacked bars of negative, neutral and positive reviews."""
-    values = table.div(table.sum(axis=1).replace(0, 1), axis=0) * 100 if share else table
-    source = values.round(2).rename(columns=names)
-    order = ["negative", "neutral", "positive"]
-    source = source[[names[k] for k in order]]
-    source.insert(0, "date", labels)
+def trend(values: pd.Series, labels: list[str], name: str, picked: int, *, number: str, kind: str = "line",
+          y_min: float = 0, y_max: float | None = None, axis: str = "{value}") -> dict:  # fmt: skip
+    """One metric over time. The picked period is highlighted and the average is a dashed line."""
+    source = pd.DataFrame({"date": labels, name: values.round(2).to_numpy()})
+    source["Picked"] = [v if i == picked else None for i, v in enumerate(source[name])]
+    average = float(values.mean())
+    base = {"name": name, "encode": {"x": "date", "y": name}}
+    if kind == "bar":
+        main = base | {"type": "bar", "barMaxWidth": 24, "itemStyle": {"color": color("soft"), "borderRadius": [4, 4, 0, 0]}}
+        dot = {"type": "bar", "barMaxWidth": 24, "barGap": "-100%", "itemStyle": {"color": color("main"), "borderRadius": [4, 4, 0, 0]}}
+    else:
+        main = base | {"type": "line", "symbol": "circle", "symbolSize": 6, "lineStyle": {"width": 2, "color": color("main")},
+                       "itemStyle": {"color": color("main")}, "showSymbol": len(source) <= 16}  # fmt: skip
+        dot = {"type": "scatter", "symbolSize": 13, "itemStyle": {"color": color("main"), "borderColor": color("surface"), "borderWidth": 2, "opacity": 1}}
+    main["markLine"] = {
+        "silent": True, "symbol": "none", "data": [{"yAxis": round(average, 2)}],
+        "lineStyle": {"type": "dashed", "width": 1.5, "color": color("ink")},
+        "label": {"position": "insideStartBottom", "formatter": f"average {number % average}", "color": color("ink"), "fontSize": 11},
+    }  # fmt: skip
     return {
-        "dataset": {"source": source.reset_index(drop=True)},
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": "%.2f%%" if share else "%,d"},
-        "legend": LEGEND | {"data": [names[k] for k in order]},
-        "grid": GRID | {"top": 36},
-        "xAxis": _time_axis(True),
-        "yAxis": {"type": "value", "max": 100 if share else None, "axisLabel": {"formatter": "{value}%" if share else "{value}"}},
+        "dataset": {"source": source},
+        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow" if kind == "bar" else "line"}, "valueFormatter": number},
+        "grid": GRID | {"right": 24, "top": 24},
+        "xAxis": _time_axis(kind == "bar"),
+        "yAxis": {"type": "value", "min": y_min, "max": y_max, "axisLabel": {"formatter": axis}},
         "series": [
-            {
-                "name": names[k],
-                "type": "bar",
-                "stack": "sentiment",
-                "barMaxWidth": 24,
-                "itemStyle": {"color": color(k), "borderColor": color("surface"), "borderWidth": 1},
-                "encode": {"x": "date", "y": names[k]},
-            }
-            for k in order
+            main,
+            dot | {"name": "Picked", "silent": True, "z": 5, "tooltip": {"show": False}, "encode": {"x": "date", "y": "Picked"},
+                   "label": {"show": True, "position": "top", "distance": 9, "formatter": number, "fontWeight": 700, "fontSize": 13, "color": color("text")}},
         ],
     }  # fmt: skip
 
 
-def line(series: pd.Series, labels: list[str], name: str, *, number: str, y_min: float = 0,
-         y_max: float | None = None, axis: str = "{value}") -> dict:  # fmt: skip
-    """One line over time, with its last value labeled."""
-    source = pd.DataFrame({"date": labels, name: series.round(2).to_numpy()})
-    return {
-        "dataset": {"source": source},
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "line"}, "valueFormatter": number},
-        "grid": GRID | {"left": 24, "right": 60},
-        "xAxis": _time_axis(False),
-        "yAxis": {"type": "value", "min": y_min, "max": y_max, "axisLabel": {"formatter": axis}},
-        "series": [
+def topics(rows: pd.DataFrame, before: str | None) -> dict:
+    """How common each complaint is, with a mark for the period before and the change beside it.
+
+    `rows` has the columns topic, now, before, change and clear.
+    """
+    def label(r) -> str:
+        if before is None:
+            return f"{{now|{r.now:.2f}%}}"
+        style = "same" if not r.clear else "worse" if r.change > 0 else "better"
+        return f"{{now|{r.now:.2f}%}}  {{{style}|{r.change:+.2f}}}"
+
+    source = rows[["topic", "now", "before"]].round(2).copy()
+    source["label"] = [label(r) for r in rows.itertuples()]
+    top = max(rows["now"].max(), rows["before"].fillna(0).max())
+    series = [
+        {
+            "name": "Now",
+            "type": "bar",
+            "barMaxWidth": 16,
+            "itemStyle": {"color": color("main"), "borderRadius": [0, 4, 4, 0]},
+            "encode": {"x": "now", "y": "topic", "tooltip": ["now"]},
+        },
+        {  # an invisible bar as long as the chart, so all labels line up on the right
+            "name": "label", "type": "bar", "barGap": "-100%", "barMaxWidth": 16, "silent": True, "tooltip": {"show": False},
+            "itemStyle": {"color": "transparent"}, "data": [round(top * 1.04, 2)] * len(rows),
+            "label": {"show": True, "position": "right", "formatter": "{b}"},
+        },
+    ]  # fmt: skip
+    series[1] = {
+        **series[1],
+        "data": [{"value": round(top * 1.04, 2), "label": {"formatter": text}} for text in source["label"]],
+        "label": {
+            "show": True, "position": "right", "align": "left",
+            "rich": {
+                "now": {"width": 48, "align": "right", "fontWeight": 600, "color": color("text"), "fontSize": 12},
+                "same": {"width": 48, "align": "right", "color": color("ink"), "fontSize": 12},
+                "worse": {"width": 48, "align": "right", "fontWeight": 700, "color": color("negative"), "fontSize": 12},
+                "better": {"width": 48, "align": "right", "fontWeight": 700, "color": color("positive"), "fontSize": 12},
+            },
+        },
+    }  # fmt: skip
+    if before is not None:
+        series.append(
             {
-                "name": name,
-                "type": "line",
-                "showSymbol": len(source) <= 30,
-                "symbolSize": 8,
-                "connectNulls": True,
-                "lineStyle": {"width": 2},
-                "areaStyle": {"opacity": 0.1} if y_min == 0 else None,
-                "endLabel": {"show": True, "formatter": number, "fontWeight": 600, "color": "inherit"},
-                "encode": {"x": "date", "y": name},
+                "name": "Before", "type": "scatter", "symbol": "rect", "symbolSize": [3, 20], "z": 5,
+                "itemStyle": {"color": color("ink")}, "encode": {"x": "before", "y": "topic", "tooltip": ["before"]},
             }
-        ],
-    }
+        )  # fmt: skip
+    return {
+        "dataset": {"source": source.drop(columns="label").rename(columns={"now": "now", "before": "before"})},
+        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": "%.2f%%"},
+        "grid": GRID | {"right": 118, "top": 4},
+        "xAxis": {"type": "value", "show": False, "max": round(top * 1.04, 2)},
+        "yAxis": {"type": "category", "inverse": True, "data": rows["topic"].tolist(), "axisTick": {"show": False}, "axisLine": {"show": False}},
+        "series": series,
+    }  # fmt: skip
 
 
 def bars(values: pd.Series, name: str, *, number: str) -> dict:
@@ -91,81 +128,5 @@ def bars(values: pd.Series, name: str, *, number: str) -> dict:
                 "label": {"show": True, "position": "right", "formatter": number},
                 "encode": {"x": name, "y": "label"},
             }
-        ],
-    }
-
-
-def compare(values: pd.DataFrame, *, number: str) -> dict:
-    """Horizontal bars for this and the earlier release. The earlier one is gray."""
-    now, before = values.columns
-    source = values.round(2).reset_index(names="label")
-    bar = {"type": "bar", "barMaxWidth": 12, "barGap": "15%"}
-    return {
-        "dataset": {"source": source},
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": number},
-        "legend": LEGEND | {"data": [now, before]},
-        "grid": GRID | {"right": 64, "top": 32},
-        "xAxis": {"type": "value", "show": False},
-        "yAxis": {"type": "category", "inverse": True, "axisTick": {"show": False}, "axisLine": {"show": False}},
-        "series": [
-            bar | {"name": now, "itemStyle": {"borderRadius": [0, 4, 4, 0]}, "encode": {"x": now, "y": "label"},
-                   "label": {"show": True, "position": "right", "formatter": number}},
-            bar | {"name": before, "itemStyle": {"color": color("muted"), "borderRadius": [0, 4, 4, 0]},
-                   "encode": {"x": before, "y": "label"},
-                   "label": {"show": True, "position": "right", "formatter": number, "fontSize": 10, "opacity": 0.7}},
-        ],
-    }  # fmt: skip
-
-
-def lines(table: pd.DataFrame, labels: list[str], *, number: str, axis: str = "{value}") -> dict:
-    """Up to four lines over time, in a fixed color order."""
-    source = table.round(2).reset_index(drop=True)
-    source.insert(0, "date", labels)
-    return {
-        "dataset": {"source": source},
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "line"}, "valueFormatter": number},
-        "legend": LEGEND | {"data": list(table.columns)},
-        "grid": GRID | {"left": 24, "right": 24, "top": 36},
-        "xAxis": _time_axis(False),
-        "yAxis": {"type": "value", "min": 0, "axisLabel": {"formatter": axis}},
-        "series": [
-            {
-                "name": name,
-                "type": "line",
-                "showSymbol": False,
-                "lineStyle": {"width": 2},
-                "emphasis": {"focus": "series"},
-                "encode": {"x": "date", "y": name},
-            }
-            for name in table.columns
-        ],
-    }
-
-
-def sentiment_split(shares: pd.DataFrame, names: dict[str, str]) -> dict:
-    """One full bar per period, split into negative, neutral and positive, newest on top."""
-    order = ["negative", "neutral", "positive"]
-    source = shares[order].round(2).rename(columns=names)
-    for key in order:  # a label only where it fits
-        source[f"{key}_label"] = [f"{v:.2f}%" if v >= 9 else "" for v in shares[key]]
-    source.insert(0, "period", shares.index)
-    return {
-        "dataset": {"source": source.reset_index(drop=True)},
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": "%.2f%%"},
-        "legend": LEGEND | {"data": [names[k] for k in order]},
-        "grid": GRID | {"top": 40, "right": 8},
-        "xAxis": {"type": "value", "max": 100, "show": False},
-        "yAxis": {"type": "category", "inverse": True, "axisTick": {"show": False}, "axisLine": {"show": False}},
-        "series": [
-            {
-                "name": names[k],
-                "type": "bar",
-                "stack": "all",
-                "barMaxWidth": 44,
-                "itemStyle": {"color": color(k), "borderColor": color("surface"), "borderWidth": 1},
-                "label": {"show": True, "formatter": f"{{@{k}_label}}", "color": "#FFFFFF" if k != "neutral" else "#1A1C21"},
-                "encode": {"x": names[k], "y": "period", "tooltip": [names[k]]},
-            }
-            for k in order
         ],
     }
