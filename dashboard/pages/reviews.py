@@ -71,7 +71,7 @@ active += [f"{s}★" for s in sorted(stars)] + ([f"release {release}"] if releas
 
 with st.container(horizontal=True, vertical_alignment="center"):
     shown = f", showing the newest {SHOWN:,}" if len(rows) > SHOWN else ""
-    st.markdown(f"**{len(rows):,} reviews**{shown}" + (f" · {' · '.join(active)}" if active else ""))
+    st.markdown(f"**{len(rows):,} review{'' if len(rows) == 1 else 's'}**{shown}" + (f" · {' · '.join(active)}" if active else ""))
     if len(rows):
         st.download_button(
             "Download CSV",
@@ -105,7 +105,7 @@ table = pd.DataFrame(
 st.dataframe(
     table,
     hide_index=True,
-    height=620,
+    height=620 if len(table) > 18 else "content",  # 18 rows fit, longer lists scroll
     column_config={
         "open": st.column_config.ButtonColumn("", type="tertiary", key="open_review", pinned=True, help="Read the full review"),
         "written_at": st.column_config.DatetimeColumn("Written", format="D MMM YYYY, HH:mm", help="Jakarta time"),
