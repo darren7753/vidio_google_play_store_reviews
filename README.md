@@ -2,7 +2,7 @@
 
 # Vidio Google Play Store Reviews
 
-**What 284,000 Google Play Store reviews, written since May 2015, say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model from 2023 on, and shown in a live dashboard.**
+**What <!-- reviews -->284,000<!-- /reviews --> Google Play Store reviews, written since May 2015, say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model from 2023 on, and shown in a live dashboard.**
 
 [![Open the dashboard](https://img.shields.io/badge/open-the%20dashboard-FC0F3A?logo=streamlit&logoColor=white)](https://vidioreviews.streamlit.app/)
 [![Update reviews](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml)
@@ -24,7 +24,7 @@
 
 ## Why I built it
 
-[Vidio](https://www.vidio.com/) is one of Indonesia's biggest streaming apps, and I interned there. Its Google Play page says **4.39 stars**. But people who take the time to *write* something give it **2.60** on average, and I wanted to know what they were trying to say.
+[Vidio](https://www.vidio.com/) is one of Indonesia's biggest streaming apps, and I interned there. Its Google Play Store page says **<!-- store-rating -->4.39 stars<!-- /store-rating -->**. But people who took the time to *write* a review in the last 12 months gave it **<!-- written-rating -->2.60<!-- /written-rating -->** on average, and I wanted to know what they were trying to say.
 
 I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitHub switched the schedule off for inactivity, and I left it there. In December 2026 I rebuilt it from scratch, with three rules: **it runs by itself, it costs nothing, and it doesn't depend on a paid API.**
 
@@ -38,19 +38,25 @@ I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitH
 
 ## What the reviews say
 
-Findings up to 19 December 2026:
+The latest full week, as Sahabat-AI sums it up at the top of the dashboard:
 
-- **Paying and still not being able to watch** was the biggest complaint of 2025, at 22.89% of negative reviews, up from 13.55% in 2023. It's a much bigger problem than the price itself (9.39%).
-- **Complaints about ads are back.** They fell from 21.78% to 14.13% between 2023 and 2025, then rose to 20.25% in 2026. On 19 August 2026, three out of four negative reviews were about ads.
-- **Live sport is where it breaks.** On 21 October 2026 there were 93 negative reviews instead of the usual 11. **70 of them came between 20:00 and 21:00**, and several of them mention the Persija match that was on.
-- **Not every bad day is a bug.** On 31 January 2026, a wave of 1-star reviews came from fans angry that a Persib match wasn't on free TV.
-- **The drop in ratings started in 2022.** Written reviews averaged close to 4 stars from 2016 to 2021, and hit a low of 1.99 in December 2022, during the World Cup.
+<!-- summary -->
+**Week 51, 14 Dec – 20 Dec 2026, compared with week 50**
+
+- **Is it better or worse?** Negative reviews are down slightly, from **70.15%** in week 50 to **67.94%** in week 51, a drop of **2.21 pp**. This is within the normal ups and downs, given 131 reviews.
+- **Is it a trend?** Negative reviews are steady, at **66.25%** over the last four weeks, and **66.59%** in the four before.
+- **What is behind it?** The biggest complaint was **Buffering & playback**, in **16.79%** of reviews. No single complaint clearly grew or shrank.
+- **What are people saying?** Reviewers said buffering and playback were poor, and some complained about the app's cost and features. Others said they were charged without permission, and some said they couldn't use their subscriptions.
+
+> [!NOTE]
+> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data; the rest is what reviewers said, not proven facts. The text is rewritten every night. [The dashboard](https://vidioreviews.streamlit.app/) has every day, week, month, quarter and year since 2023.
+<!-- /summary -->
 
 ## The big picture
 
 ```mermaid
 flowchart LR
-    GP["Google Play<br/>reviews and<br/>store stats"]
+    GP["Google Play Store<br/>reviews and<br/>store stats"]
     SC["GitHub Actions<br/>every night after 00:37<br/><b>scrape + upsert</b>"]
     REV[("<b>reviews</b><br/>one Parquet file<br/>per month")]
     LLM["Kaggle, free GPU<br/><b>Sahabat-AI 9B</b><br/>labels and summaries"]
@@ -73,7 +79,7 @@ flowchart LR
     class APP app
 ```
 
-There's no server and no database to look after. The data lives in Git, so every daily change is a commit I can read, compare or undo.
+There's no server and no database to look after. The data lives in Git, so every daily change is a commit I can read, compare or undo. The same job also refreshes this README: the review count, both ratings and the weekly summary above all come from the data.
 
 ## The data pipeline
 
@@ -104,11 +110,11 @@ flowchart LR
     class TODO ml
 ```
 
-One Parquet file per month means a normal day only touches one or two small files. All 284,000 reviews since May 2015 fit in about 17 MB.
+One Parquet file per month means a normal day only touches one or two small files. All <!-- reviews -->284,000<!-- /reviews --> reviews since May 2015 fit in about <!-- size -->18 MB<!-- /size -->.
 
 ### Things I learned from the data
 
-- **Google Play shows reviews about 24 hours late.** At any moment, the newest review available was about a day old. So the latest *full* day is always **the day before yesterday**, and the dashboard stops there. Otherwise every chart would end in a fake drop. Google doesn't document this; it's what I observed.
+- **The Google Play Store shows reviews about 24 hours late.** At any moment, the newest review available was about a day old. So the latest *full* day is always **the day before yesterday**, and the dashboard stops there. Otherwise every chart would end in a fake drop. Google doesn't document this; it's what I observed.
 - **The old data had two time zones.** My first scrape ran on a laptop in Jakarta and later ones on servers in UTC, in the same column. I compared 5,544 old reviews with the live store and found the exact point where it changed: 23 March 2023, 12:25.
 - **An edited review moves in time.** Google changes its date to the day of the edit, so it can jump to another month.
 - **The version isn't always there.** About 28% of recent reviews don't say which app version they came from, so the release page says how many it can use.
@@ -259,13 +265,14 @@ uv run streamlit run streamlit_app.py
 |---|---|
 | `uv run python -m vidio_reviews.update` | Collect new and edited reviews |
 | `uv run python -m scripts.label_on_kaggle` | Label new reviews and write new summaries on Kaggle (needs a Kaggle login, and your own username in the script) |
+| `uv run python -m scripts.update_readme` | Refresh the README's numbers and weekly summary from the data |
 | `uv run pytest` | Run the tests |
 
 To label the full history, open [`labeling/sahabat_ai_labeling.ipynb`](labeling/sahabat_ai_labeling.ipynb) on Kaggle with a T4 GPU. The exact code of my last full run is in [`labeling/kaggle_full_run.ipynb`](labeling/kaggle_full_run.ipynb).
 
 ```text
 vidio_reviews/   scraping, storage, labeling and the definition of every metric
-scripts/         the daily Kaggle run, and the one-off import of the 2023 data
+scripts/         the daily Kaggle run, the README refresh, and the one-off import of the 2023 data
 labeling/        notebooks, and the app for labeling by hand
 dashboard/       data, charts and the four pages
 data/            reviews, labels and store stats, updated every day
