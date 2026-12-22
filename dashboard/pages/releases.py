@@ -68,6 +68,6 @@ with right:
 
 known = now["release"].notna().mean()
 st.caption(
-    f"Covers the last 12 months and releases with at least {MIN_REVIEWS} reviews. Google Play reports the app version for "
+    f"Covers the last 12 months and releases with at least {MIN_REVIEWS} reviews. The Google Play Store reports the app version for "
     f"{known:.2%} of these reviews; the rest are left out."
 )

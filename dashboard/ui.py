@@ -209,7 +209,7 @@ def freshness(end: date) -> None:
     with st.popover(f"Data up to {nice_date(end)}", icon=":material/schedule:", type="tertiary"):
         st.markdown(
             f"**Why does it stop at {nice_date(end)}?**\n\n"
-            "Google Play shows a new review about 24 hours after it's written. So the latest *full* day is "
+            "The Google Play Store shows a new review about 24 hours after it's written. So the latest *full* day is "
             "always the day before yesterday, and this dashboard only shows full days. Otherwise the last "
             "day would always look like a sudden drop.\n\n"
             "This delay is Google's, not this project's. It's what we've observed, not something Google documents."
@@ -223,7 +223,7 @@ def about() -> None:
     with st.popover("About", icon=":material/info:", type="tertiary"):
         st.markdown(
             "**What this shows**\n\n"
-            "Written reviews of the Vidio app on Google Play in Indonesia. People who only leave stars aren't "
+            "Written reviews of the Vidio app on the Google Play Store in Indonesia. People who only leave stars aren't "
             "included, which is why the average here is much lower than the store rating.\n\n"
             "**Who labels the reviews**\n\n"
             f"{CREDIT} It picks the sentiment, one main topic and up to two others for every review since 2023. "

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 FIRST_LABELED_DAY = date(2023, 1, 1)
-# Google Play shows a review about 24 hours after it is written, so a scrape can
+# The Google Play Store shows a review about 24 hours after it is written, so a scrape can
 # only complete the day before yesterday.
 DELAY_DAYS = 2
 

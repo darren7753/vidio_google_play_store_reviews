@@ -92,6 +92,6 @@ if picked:
 
 store = data.app_stats(version)
 st.caption(
-    f"On Google Play: {store['rating']:.2f} store rating from {store['ratings']:,} ratings · "
+    f"On the Google Play Store: {store['rating']:.2f} store rating from {store['ratings']:,} ratings · "
     f"{store['installs'] / 1e6:.2f}M installs · latest version {store['version'].split('-')[0]}"
 )
