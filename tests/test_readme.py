@@ -32,21 +32,31 @@ def test_shares_and_topics_are_bold():
     assert text == "**Ads** rose **3.10 pp** to **12.50%**, and Ads again, in 2026."
 
 
-def test_week_title():
+def test_titles_say_what_is_compared():
     week = Period("Weekly", date(2026, 12, 14), date(2026, 12, 20), date(2026, 12, 20))
     before = Period("Weekly", date(2026, 12, 7), date(2026, 12, 13), date(2026, 12, 13))
-    assert r.week_title(week, before) == "Week 51, 14 Dec – 20 Dec 2026, compared with week 50"
-    assert r.week_title(week, None) == "Week 51, 14 Dec – 20 Dec 2026"
+    assert r.title(week, before) == "**Weekly: Week 51** (14 Dec – 20 Dec 2026), compared with week 50 (7 Dec – 13 Dec 2026)"
+    month = Period("Monthly", date(2026, 12, 1), date(2026, 12, 20), date(2026, 12, 31))
+    same_days = Period("Monthly", date(2026, 11, 1), date(2026, 11, 20), date(2026, 11, 30))
+    assert r.title(month, same_days) == (
+        "**Monthly: Dec 2026, so far** (1 Dec – 20 Dec 2026), compared with the same days of Nov 2026 (1 Nov – 20 Nov 2026)"
+    )
+    day = Period("Daily", date(2026, 12, 20), date(2026, 12, 20), date(2026, 12, 20))
+    assert r.title(day, None) == "**Daily: 20 Dec 2026**"
 
 
-def test_summary_says_who_wrote_it():
+def test_every_view_shows_its_latest_period():
     df, end = frame(), PERIODS[-1].end
     found = summaries.answers(df, all_periods("Weekly", end), PERIODS[-1])
     done = pd.DataFrame(
         [{"grain": "Weekly", "start": pd.Timestamp(PERIODS[-1].start), "facts": summaries.fingerprint(found), "words": "[]",
           "text": "\n".join(GOOD), "writer": summaries.WRITER}]
     )  # fmt: skip
-    by_ai = r.summary_block(df, done, end)
-    assert r.BY_AI in by_ai and "**Is it better or worse?**" in by_ai and "**80.00%**" in by_ai
-    by_code = r.summary_block(df, done.iloc[0:0], end)
-    assert r.BY_CODE in by_code and r.BY_AI not in by_code
+    block = r.summary_block(df, done, end)
+    assert [line.split(":")[0] for line in block.split("\n") if line.startswith("**") and ":" in line] == [
+        "**Daily", "**Weekly", "**Monthly", "**Quarterly", "**Yearly"
+    ]  # fmt: skip
+    assert "**Monthly: Dec 2026, so far**" in block and "the same days of Nov 2026" in block
+    weekly = block.split("**Weekly")[1].split("**Monthly")[0]
+    assert "**80.00%**" in weekly and r.BY_CODE not in weekly  # Sahabat-AI's text
+    assert block.count(r.BY_CODE) == 4 and block.endswith(r.NOTE)

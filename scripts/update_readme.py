@@ -1,4 +1,4 @@
-"""Refresh the numbers and the weekly summary in README.md from the data.
+"""Refresh the numbers and the summaries in README.md from the data.
 
     uv run python -m scripts.update_readme
 
@@ -17,23 +17,37 @@ from vidio_reviews.periods import Period, all_periods, compared_with, last_full_
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 DASHBOARD = "https://vidioreviews.streamlit.app/"
+GRAINS = ("Daily", "Weekly", "Monthly", "Quarterly", "Yearly")  # in the dashboard's order
 NOTE = (
     "> [!NOTE]\n"
-    "> {who} Its numbers are checked against the data; the rest is what reviewers said, not proven facts. "
-    f"The text is rewritten every night. [The dashboard]({DASHBOARD}) has every day, week, month, quarter "
-    "and year since 2023."
+    "> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data; the rest is "
+    "what reviewers said, not proven facts. A period that isn't over yet is marked *so far* and compared with "
+    "the same days of the one before. Rewritten every night. "
+    f"[The dashboard]({DASHBOARD}) has every period since 2023."
 )
-BY_AI = "Written by Sahabat-AI, so it can make mistakes."
-BY_CODE = "Sahabat-AI hasn't written this week's summary yet, so this one is worked out from the numbers."
+BY_CODE = "*Sahabat-AI hasn't written this one yet, so it's worked out from the numbers.*"
 
 
 def _day(day: date, year: bool = False) -> str:
     return f"{day.day} {day:%b}" + (f" {day.year}" if year else "")
 
 
-def week_title(week: Period, before: Period | None) -> str:
-    title = f"Week {week.start.isocalendar().week}, {_day(week.start)} – {_day(week.end, year=True)}"
-    return f"{title}, compared with {before.name}" if before else title
+def span(period: Period) -> str:
+    """The days a period covers so far: '20 Dec 2026' or '1 Dec – 20 Dec 2026'."""
+    if period.start == period.end:
+        return _day(period.end, year=True)
+    return f"{_day(period.start, year=period.start.year != period.end.year)} – {_day(period.end, year=True)}"
+
+
+def title(period: Period, before: Period | None) -> str:
+    """'Monthly: Dec 2026, so far (1 Dec – 20 Dec 2026), compared with the same days of Nov 2026 (...)'."""
+    name = period.name[0].upper() + period.name[1:]
+    text = f"**{period.grain}: {name}{', so far' if period.so_far else ''}**"
+    if period.grain != "Daily":
+        text += f" ({span(period)})"
+    if before:
+        text += f", compared with {before.compared_name}" + (f" ({span(before)})" if before.grain != "Daily" else "")
+    return text
 
 
 def markdown_safe(text: str) -> str:
@@ -51,15 +65,18 @@ def highlight(text: str) -> str:
 
 
 def summary_block(df: pd.DataFrame, done: pd.DataFrame, end: date) -> str:
-    """The latest full week, in Sahabat-AI's words when it has written them."""
-    weeks = all_periods("Weekly", end)
-    full = [w for w in weeks if not w.so_far]
-    latest = full[-1]
-    shown = summaries.show(done, df, weeks, latest)
-    who = BY_AI if shown.by_ai else BY_CODE
-    lines = [f"**{week_title(latest, compared_with(weeks, latest))}**", ""]
-    lines += [f"- **{question}** {highlight(markdown_safe(answer))}" for question, answer in shown.answers]
-    return "\n".join(lines + ["", NOTE.format(who=who)])
+    """The latest day, week, month, quarter and year, finished or not, as the dashboard opens on them."""
+    parts = []
+    for grain in GRAINS:
+        periods = all_periods(grain, end)
+        latest = periods[-1]
+        shown = summaries.show(done, df, periods, latest)
+        lines = [title(latest, compared_with(periods, latest)), ""]
+        lines += [f"- **{question}** {highlight(markdown_safe(answer))}" for question, answer in shown.answers]
+        if not shown.by_ai:
+            lines += ["", BY_CODE]
+        parts.append("\n".join(lines))
+    return "\n\n".join(parts + [NOTE])
 
 
 def numbers(reviews: pd.DataFrame, stats: pd.DataFrame, end: date) -> dict[str, str]:

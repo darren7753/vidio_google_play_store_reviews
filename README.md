@@ -38,18 +38,46 @@ I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitH
 
 ## What the reviews say
 
-The latest full week, as Sahabat-AI sums it up at the top of the dashboard:
+The latest day, week, month, quarter and year, as Sahabat-AI sums them up at the top of the dashboard:
 
 <!-- summary -->
-**Week 51, 14 Dec – 20 Dec 2026, compared with week 50**
+**Daily: 20 Dec 2026**, compared with 19 Dec 2026
+
+- **Is it better or worse?** Reviews were much worse on 20 Dec 2026, with **93.33%** negative, up **37.78 pp** from **55.56%** on 19 Dec 2026.
+- **Is it a trend?** Negative reviews are steady: **70.00%** over the last four days, and **66.67%** in the four before.
+- **What is behind it?** Clearly more people complained about **Buffering & playback** (**23.33%** of reviews, up **23.33 pp**). Clearly fewer people complained about **Ads** (**0.00%** of reviews, down **16.67 pp**).
+- **What are people saying?** Reviewers said buffering and playback problems were common, with complaints about lag, buffering, and not being able to play videos. People complained about ads being taken out of their account without warning.
+
+**Weekly: Week 51** (14 Dec – 20 Dec 2026), compared with week 50 (7 Dec – 13 Dec 2026)
 
 - **Is it better or worse?** Negative reviews are down slightly, from **70.15%** in week 50 to **67.94%** in week 51, a drop of **2.21 pp**. This is within the normal ups and downs, given 131 reviews.
 - **Is it a trend?** Negative reviews are steady, at **66.25%** over the last four weeks, and **66.59%** in the four before.
 - **What is behind it?** The biggest complaint was **Buffering & playback**, in **16.79%** of reviews. No single complaint clearly grew or shrank.
 - **What are people saying?** Reviewers said buffering and playback were poor, and some complained about the app's cost and features. Others said they were charged without permission, and some said they couldn't use their subscriptions.
 
+**Monthly: Dec 2026, so far** (1 Dec – 20 Dec 2026), compared with the same days of Nov 2026 (1 Nov – 20 Nov 2026)
+
+- **Is it better or worse?** Negative reviews are slightly worse, up **0.87 pp** to **67.92%** of reviews, with 346 reviews, which is within the normal ups and downs.
+- **Is it a trend?** Negative reviews are steady, at **70.65%** over the last four months, and **69.02%** in the four before.
+- **What is behind it?** The biggest complaint was **Buffering & playback**, in **16.76%** of reviews. No single complaint clearly grew or shrank. 12 Dec stood out, with 38 negative reviews instead of the usual 9.50.
+- **What are people saying?** Reviewers said they couldn't watch BYON, and had problems with PPV. Some people were happy about BYON. They complained about buffering, lag, poor live streams, and being unable to watch despite paying.
+
+**Quarterly: Q4 2026, so far** (1 Oct – 20 Dec 2026), compared with the same days of Q3 2026 (1 Jul – 19 Sep 2026)
+
+- **Is it better or worse?** Negative reviews are slightly worse, up **0.19 pp** to **70.45%** of reviews, with 1,499 reviews. This is within the normal ups and downs.
+- **Is it a trend?** Negative reviews are rising, up **9.29 pp** to **68.44%** over the last four quarters.
+- **What is behind it?** Fewer people complained about **Ads**, down **5.62 pp** to **12.54%** of reviews. The biggest complaint was **Buffering & playback**, in **17.61%** of reviews. 21 Oct was the worst day, with 93 negative reviews instead of the usual 11.00.
+- **What are people saying?** Reviewers said the app crashed, lagged, and they couldn't watch the Persija vs Arema match in the week of 19 Oct. In the week of 7 Dec, people complained about not being able to watch BYON and problems with PPV.
+
+**Yearly: 2026, so far** (1 Jan – 20 Dec 2026), compared with the same days of 2025 (1 Jan – 20 Dec 2025)
+
+- **Is it better or worse?** Negative reviews are worse, up **9.50 pp** to **68.44%** of reviews.
+- **Is it a trend?** Negative reviews are steady at **62.77%** over the last two years, and **62.19%** in the two before.
+- **What is behind it?** More people complained about **Ads** (up **5.66 pp** to **13.79%**) and **Buffering & playback** (up **1.11 pp** to **14.38%**). 9 days stood out, with 31 Jan having 132 negative reviews.
+- **What are people saying?** Reviewers said Vidio was expensive and they couldn't watch Persib vs Persis Solo on TV. They also complained about not being able to watch Piala Dunia 2026 on TVRI, Allobank Festival 2026, Cortis, and Pildun. They complained about the app crashing, not being able to watch Trans7 and Trans TV, and being charged for a service they couldn't use.
+
 > [!NOTE]
-> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data; the rest is what reviewers said, not proven facts. The text is rewritten every night. [The dashboard](https://vidioreviews.streamlit.app/) has every day, week, month, quarter and year since 2023.
+> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data; the rest is what reviewers said, not proven facts. A period that isn't over yet is marked *so far* and compared with the same days of the one before. Rewritten every night. [The dashboard](https://vidioreviews.streamlit.app/) has every period since 2023.
 <!-- /summary -->
 
 ## The big picture
@@ -79,7 +107,7 @@ flowchart LR
     class APP app
 ```
 
-There's no server and no database to look after. The data lives in Git, so every daily change is a commit I can read, compare or undo. The same job also refreshes this README: the review count, both ratings and the weekly summary above all come from the data.
+There's no server and no database to look after. The data lives in Git, so every daily change is a commit I can read, compare or undo. The same job also refreshes this README: the review count, both ratings and the summaries above all come from the data.
 
 ## The data pipeline
 
@@ -265,7 +293,7 @@ uv run streamlit run streamlit_app.py
 |---|---|
 | `uv run python -m vidio_reviews.update` | Collect new and edited reviews |
 | `uv run python -m scripts.label_on_kaggle` | Label new reviews and write new summaries on Kaggle (needs a Kaggle login, and your own username in the script) |
-| `uv run python -m scripts.update_readme` | Refresh the README's numbers and weekly summary from the data |
+| `uv run python -m scripts.update_readme` | Refresh the README's numbers and summaries from the data |
 | `uv run pytest` | Run the tests |
 
 To label the full history, open [`labeling/sahabat_ai_labeling.ipynb`](labeling/sahabat_ai_labeling.ipynb) on Kaggle with a T4 GPU. The exact code of my last full run is in [`labeling/kaggle_full_run.ipynb`](labeling/kaggle_full_run.ipynb).
