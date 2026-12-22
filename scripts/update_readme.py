@@ -18,6 +18,7 @@ from vidio_reviews.periods import Period, all_periods, compared_with, last_full_
 README = Path(__file__).resolve().parent.parent / "README.md"
 DASHBOARD = "https://vidioreviews.streamlit.app/"
 GRAINS = ("Daily", "Weekly", "Monthly", "Quarterly", "Yearly")  # in the dashboard's order
+OPEN = "Weekly"  # the dashboard's default; the others start folded, since a README can't have tabs
 NOTE = (
     "> [!NOTE]\n"
     "> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data; the rest is "
@@ -40,9 +41,9 @@ def span(period: Period) -> str:
 
 
 def title(period: Period, before: Period | None) -> str:
-    """'Monthly: Dec 2026, so far (1 Dec – 20 Dec 2026), compared with the same days of Nov 2026 (...)'."""
+    """'Monthly: Dec 2026, so far (1 Dec – 20 Dec 2026), compared with the same days of Nov 2026 (...)', as HTML."""
     name = period.name[0].upper() + period.name[1:]
-    text = f"**{period.grain}: {name}{', so far' if period.so_far else ''}**"
+    text = f"<b>{period.grain}: {name}{', so far' if period.so_far else ''}</b>"
     if period.grain != "Daily":
         text += f" ({span(period)})"
     if before:
@@ -71,12 +72,13 @@ def summary_block(df: pd.DataFrame, done: pd.DataFrame, end: date) -> str:
         periods = all_periods(grain, end)
         latest = periods[-1]
         shown = summaries.show(done, df, periods, latest)
-        lines = [title(latest, compared_with(periods, latest)), ""]
+        lines = [f"<details{' open' if grain == OPEN else ''}>", f"<summary>{title(latest, compared_with(periods, latest))}</summary>", ""]
         lines += [f"- **{question}** {highlight(markdown_safe(answer))}" for question, answer in shown.answers]
         if not shown.by_ai:
             lines += ["", BY_CODE]
+        lines += ["", "</details>"]
         parts.append("\n".join(lines))
-    return "\n\n".join(parts + [NOTE])
+    return "\n\n".join(parts + [NOTE])  # a blank line before the note, after the last </details>
 
 
 def numbers(reviews: pd.DataFrame, stats: pd.DataFrame, end: date) -> dict[str, str]:

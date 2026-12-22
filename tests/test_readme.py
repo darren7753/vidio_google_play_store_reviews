@@ -35,14 +35,14 @@ def test_shares_and_topics_are_bold():
 def test_titles_say_what_is_compared():
     week = Period("Weekly", date(2026, 12, 14), date(2026, 12, 20), date(2026, 12, 20))
     before = Period("Weekly", date(2026, 12, 7), date(2026, 12, 13), date(2026, 12, 13))
-    assert r.title(week, before) == "**Weekly: Week 51** (14 Dec – 20 Dec 2026), compared with week 50 (7 Dec – 13 Dec 2026)"
+    assert r.title(week, before) == "<b>Weekly: Week 51</b> (14 Dec – 20 Dec 2026), compared with week 50 (7 Dec – 13 Dec 2026)"
     month = Period("Monthly", date(2026, 12, 1), date(2026, 12, 20), date(2026, 12, 31))
     same_days = Period("Monthly", date(2026, 11, 1), date(2026, 11, 20), date(2026, 11, 30))
     assert r.title(month, same_days) == (
-        "**Monthly: Dec 2026, so far** (1 Dec – 20 Dec 2026), compared with the same days of Nov 2026 (1 Nov – 20 Nov 2026)"
+        "<b>Monthly: Dec 2026, so far</b> (1 Dec – 20 Dec 2026), compared with the same days of Nov 2026 (1 Nov – 20 Nov 2026)"
     )
     day = Period("Daily", date(2026, 12, 20), date(2026, 12, 20), date(2026, 12, 20))
-    assert r.title(day, None) == "**Daily: 20 Dec 2026**"
+    assert r.title(day, None) == "<b>Daily: 20 Dec 2026</b>"
 
 
 def test_every_view_shows_its_latest_period():
@@ -53,10 +53,12 @@ def test_every_view_shows_its_latest_period():
           "text": "\n".join(GOOD), "writer": summaries.WRITER}]
     )  # fmt: skip
     block = r.summary_block(df, done, end)
-    assert [line.split(":")[0] for line in block.split("\n") if line.startswith("**") and ":" in line] == [
-        "**Daily", "**Weekly", "**Monthly", "**Quarterly", "**Yearly"
+    assert [line.split(":")[0] for line in block.split("\n") if line.startswith("<summary>")] == [
+        "<summary><b>Daily", "<summary><b>Weekly", "<summary><b>Monthly", "<summary><b>Quarterly", "<summary><b>Yearly"
     ]  # fmt: skip
-    assert "**Monthly: Dec 2026, so far**" in block and "the same days of Nov 2026" in block
-    weekly = block.split("**Weekly")[1].split("**Monthly")[0]
+    assert block.count("<details open>") == 1 and "<details open>\n<summary><b>Weekly" in block
+    assert block.count("<details") == block.count("</details>") == 5
+    assert "<b>Monthly: Dec 2026, so far</b>" in block and "the same days of Nov 2026" in block
+    weekly = block.split("<b>Weekly")[1].split("<b>Monthly")[0]
     assert "**80.00%**" in weekly and r.BY_CODE not in weekly  # Sahabat-AI's text
     assert block.count(r.BY_CODE) == 4 and block.endswith(r.NOTE)
