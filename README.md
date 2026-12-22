@@ -1,8 +1,8 @@
 <div align="center">
 
-# Vidio Google Play Reviews
+# Vidio Google Play Store Reviews
 
-**What 284,000 reviews say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model, and shown in a live dashboard.**
+**What 284,000 Google Play Store reviews, written since May 2015, say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model from 2023 on, and shown in a live dashboard.**
 
 [![Open the dashboard](https://img.shields.io/badge/open-the%20dashboard-FC0F3A?logo=streamlit&logoColor=white)](https://vidioreviews.streamlit.app/)
 [![Update reviews](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml)
@@ -104,7 +104,7 @@ flowchart LR
     class TODO ml
 ```
 
-One Parquet file per month means a normal day only touches one or two small files. All 284,000 reviews fit in about 17 MB.
+One Parquet file per month means a normal day only touches one or two small files. All 284,000 reviews since May 2015 fit in about 17 MB.
 
 ### Things I learned from the data
 
