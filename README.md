@@ -43,51 +43,50 @@ The latest day, week, month, quarter and year, as Sahabat-AI sums them up at the
 <details>
 <summary><b>Daily: 21 Dec 2026</b>, compared with 20 Dec 2026</summary>
 
-- **Is it better or worse?** Reviews are much better on 21 Dec 2026, with **72.73%** negative, down **20.61 pp** from **93.33%** on 20 Dec 2026.
-- **Is it a trend?** Negative reviews are steady, at **74.71%** over the last four days, and **60.61%** in the four before.
-- **What is behind it?** More people complained about **Ads**, in **13.64%** of reviews, up **13.64 pp**. The biggest complaint was **Buffering & playback**, in **18.18%** of reviews.
-- **What are people saying?** Reviewers said the app had too many ads, and that they were annoying. People complained about buffering and playback issues, and that the app was not working properly. Some reviewers said they were unable to watch certain content, and others said the app was not working on their devices.
+- **Is it better or worse?** Negative reviews are much lower, down **32.12 pp** to **54.55%**.
+- **Is it a trend?** Negative reviews are steady, at **64.37%** over the last four days and **56.06%** in the four before.
+- **What is behind it?** More people complained about **Ads**, up **13.64 pp** to **13.64%** of reviews.
+- **What are people saying?** Reviewers said the app had too many ads, and that they were annoying. Some said the app was slow or crashed, and others said they couldn't watch downloaded content.
 
 </details>
 
 <details open>
 <summary><b>Weekly: Week 52, so far</b> (21 Dec 2026), compared with the same days of week 51 (14 Dec 2026)</summary>
 
-- **Is it better or worse?** Negative reviews are worse, up **3.16 pp** to **72.73%** of reviews, but this is within the normal ups and downs with 22 reviews.
-- **Is it a trend?** Negative reviews are steady, at **67.45%** over the last four weeks and **65.43%** in the four before.
-- **What is behind it?** **Buffering & playback** was the biggest complaint, in **18.18%** of reviews. No single complaint clearly grew or shrank.
-- **What are people saying?** Reviewers said buffering and playback problems made it hard to watch. People complained about blurry pictures, ads, and small screens. Some said they couldn't watch certain shows or events.
+- **Is it better or worse?** Negative reviews are within the normal ups and downs, at **54.55%** of reviews, down **10.67 pp** from **65.22%** in the same days of week 51.
+- **Is it a trend?** Negative reviews are steady, at **62.99%** over the last four weeks, and **62.47%** in the four before.
+- **What is behind it?** The biggest complaint was **Ads**, in **13.64%** of reviews. No single complaint clearly grew or shrank.
+- **What are people saying?** Reviewers said the app had too many ads, and that they were annoying. People complained about the app's interface, saying it was small and hard to use. Some reviewers said they couldn't watch downloaded content, and others said they couldn't play content at all.
 
 </details>
 
 <details>
 <summary><b>Monthly: Dec 2026, so far</b> (1 Dec – 21 Dec 2026), compared with the same days of Nov 2026 (1 Nov – 21 Nov 2026)</summary>
 
-- **Is it better or worse?** **68.03%** of reviews were negative, up **1.94 pp** from **66.09%** in the same days of Nov 2026. With 366 reviews, that is within the normal ups and downs.
-- **Is it a trend?** No, negative reviews are steady: **70.64%** over the last four months, and **69.02%** in the four before.
-- **What is behind it?** The biggest complaint was **Buffering & playback**, in **16.67%** of reviews. No single complaint clearly grew or shrank. 12 Dec stood out, with 38 negative reviews instead of the usual 9.50.
-
-*Sahabat-AI hasn't written this one yet, so it's worked out from the numbers.*
+- **Is it better or worse?** Negative reviews are slightly worse, up **0.76 pp** to **63.39%** of reviews, with 366 reviews, which is within the normal ups and downs.
+- **Is it a trend?** Negative reviews are steady, at **67.36%** over the last four months, and **67.71%** in the four before.
+- **What is behind it?** The biggest complaint was **Buffering & playback**, in **15.85%** of reviews. No single complaint clearly grew or shrank. 12 Dec stood out, with 37 negative reviews instead of the usual 9.00.
+- **What are people saying?** Reviewers said they couldn't watch BYON, and had problems with PPV. Some people were happy about BYON. They complained about buffering, lag, poor quality live streams, and being unable to watch despite paying.
 
 </details>
 
 <details>
 <summary><b>Quarterly: Q4 2026, so far</b> (1 Oct – 21 Dec 2026), compared with the same days of Q3 2026 (1 Jul – 20 Sep 2026)</summary>
 
-- **Is it better or worse?** Negative reviews are slightly better, but within the normal ups and downs. **70.44%** of reviews were negative, down **0.01 pp** from **70.45%** in the same days of Q3 2026.
-- **Is it a trend?** Negative reviews are rising. **68.45%** over the last four quarters, up **9.30 pp** from **59.15%** in the four before.
-- **What is behind it?** Fewer people complained about **Ads**, down **5.28 pp** to **12.57%** of reviews. The biggest complaint was **Buffering & playback**, in **17.58%** of reviews. 21 Oct stood out, with 93 negative reviews instead of the usual 11.00.
-- **What are people saying?** Reviewers said the app crashed, lagged, and they couldn't watch the Persija vs Arema match. They also complained about not being able to watch BYON and problems with PPV. Some people were happy about BYON.
+- **Is it better or worse?** Negative reviews are down slightly, within the normal ups and downs. **66.82%** of reviews were negative, down **1.64 pp** from **68.46%** in the same days of Q3 2026.
+- **Is it a trend?** Negative reviews are rising over time. **66.43%** over the last four quarters, up **9.11 pp** from **57.32%** in the four before.
+- **What is behind it?** Fewer people complained about **Ads**, down **5.22 pp** to **12.57%** of reviews. The biggest complaint was **Buffering & playback**, in **17.25%** of reviews. 21 Oct stood out, with 90 negative reviews instead of the usual 11.00.
+- **What are people saying?** Reviewers said the app crashed and lagged during the Persija vs Arema match, making it hard to watch. They also complained about problems with BYON and PPV, and some were unhappy about not being able to watch BYON.
 
 </details>
 
 <details>
 <summary><b>Yearly: 2026, so far</b> (1 Jan – 21 Dec 2026), compared with the same days of 2025 (1 Jan – 21 Dec 2025)</summary>
 
-- **Is it better or worse?** Negative reviews are worse, up **9.45 pp** to **68.45%** of reviews, compared with **59.00%** in the same days of 2025.
-- **Is it a trend?** Negative reviews are steady at **62.78%** over the last two years, and **62.18%** in the two before.
-- **What is behind it?** More people complained about **Ads** (**13.79%** of reviews, up **5.64 pp**) and **Buffering & playback** (**14.38%** of reviews, up **1.09 pp**). 9 days stood out, with 31 Jan having 132 negative reviews, compared with the usual 14.50.
-- **What are people saying?** Reviewers said the app was expensive and that Persib vs Persis Solo was only available on Vidio, not on TV. They also complained about not being able to watch Piala Dunia 2026 on TVRI through Vidio, even though they had paid for a subscription. People were unhappy about not being able to watch Allobank Festival 2026, Cortis, and Pildun on Vidio, and complained about the app crashing, not being able to watch Trans7 and Trans TV, and being charged for a service they couldn't use.
+- **Is it better or worse?** Negative reviews are worse than in the same days of 2025, up **9.28 pp** to **66.43%**.
+- **Is it a trend?** Negative reviews are rising, up **3.11 pp** to **60.88%** over the last two years.
+- **What is behind it?** More people complained about **Ads** (up **5.71 pp** to **13.79%**) and **Buffering & playback** (up **1.07 pp** to **14.21%**). 10 days stood out, with 31 Jan having 128 negative reviews.
+- **What are people saying?** Reviewers said Vidio was expensive and they couldn't watch Persib vs Persis Solo on TV. They also complained about not being able to watch Piala Dunia 2026 on TVRI, Allobank Festival 2026, Cortis, and Pildun. They complained about the app crashing, not being able to watch Trans7 and Trans TV, and being charged for a service they couldn't use.
 
 </details>
 
@@ -244,7 +243,9 @@ It can still misread a review, so the dashboard says that these texts are writte
 
 ### Short reviews matter too
 
-At first I skipped reviews with only one or two words, because "bagus" doesn't say much. That was a mistake: they averaged **4.09 stars**, against 2.38 for the longer ones. Leaving them out made the app look far worse than it is. With them, the negative share for 2026 went from about 80% to **68.34%**.
+At first I skipped reviews with only one or two words, because "bagus" doesn't say much. That was a mistake: they averaged **4.09 stars**, against 2.38 for the longer ones. Leaving them out made the app look far worse than it is. With them, the negative share for 2026 up to 21 December is **66.43%** instead of 78.96%.
+
+Then they caught me out again. Someone wrote only "Vidio", with 5 stars, and it was labeled negative. The model had to choose between happy, mixed and unhappy, and none of those fits a review without an opinion. So I gave it one more choice, "the text gives no opinion about the app", which counts as neutral. In a test on 323 short reviews, it went from getting 17% of the ones without an opinion right to **all of them**, and clear complaints stayed negative. After labeling all 49,514 reviews again, the negative share since 2023 went from 62.41% to **58.96%**.
 
 ### Bigger wasn't better
 

@@ -54,6 +54,8 @@ SENTIMENTS = [
     {"key": "positive", "definition": "Penulis puas atau memuji"},
     {"key": "neutral", "definition": "Pertanyaan, saran, atau campuran pujian dan keluhan yang seimbang"},
     {"key": "negative", "definition": "Penulis kecewa, marah, atau mengeluh"},
+    # "Vidio", a name or random letters. Without its own choice, the model calls these negative.
+    {"key": "none", "definition": "Teks tidak menyampaikan pendapat apa pun tentang aplikasi", "means": "neutral"},
 ]
 NONE = {"key": "none", "definition": "Tidak ada topik lain yang disebut dengan jelas"}
 QUESTIONS = {
@@ -108,14 +110,18 @@ def content_hash(text: str) -> str:
 
 
 def pick(question: str, top_logprobs: list[dict], exclude: tuple[str, ...] = ()) -> tuple[str, float]:
-    """Best option and its share of the probability among the valid letters."""
+    """Best option and its share of the probability among the valid letters.
+
+    An option that `means` another one is saved as that one, and their shares are added up.
+    """
     options = QUESTIONS[question][1]
     letters = [c for c, o in zip(string.ascii_uppercase, options) if o["key"] not in exclude]
     probs = {t["token"]: math.exp(t["logprob"]) for t in top_logprobs if t["token"] in letters}
     if not probs:
         raise ValueError(f"no valid answer among {[t['token'] for t in top_logprobs[:5]]}")
-    best = max(probs, key=probs.get)
-    return options[string.ascii_uppercase.index(best)]["key"], round(probs[best] / sum(probs.values()), 4)
+    means = {c: o.get("means", o["key"]) for c, o in zip(string.ascii_uppercase, options)}
+    best = means[max(probs, key=probs.get)]
+    return best, round(sum(p for c, p in probs.items() if means[c] == best) / sum(probs.values()), 4)
 
 
 def download(url: str, sha256: str) -> Path:

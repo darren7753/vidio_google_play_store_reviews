@@ -40,7 +40,12 @@ def test_pick_normalizes_over_valid_letters_only():
     top = [{"token": t, "logprob": math.log(p)} for t, p in [("The", 0.5), ("B", 0.3), ("A", 0.1), ("Z", 0.1)]]
     assert label.pick("topic", top) == ("payment", 0.75)
     with pytest.raises(ValueError):
-        label.pick("sentiment", [{"token": "D", "logprob": 0.0}])
+        label.pick("sentiment", [{"token": "E", "logprob": 0.0}])
+
+
+def test_a_text_without_an_opinion_is_neutral():
+    top = [{"token": t, "logprob": math.log(p)} for t, p in [("D", 0.5), ("C", 0.2), ("B", 0.3)]]
+    assert label.pick("sentiment", top) == ("neutral", 0.8)
 
 
 def test_labels_round_trip_and_relabel(tmp_path):
