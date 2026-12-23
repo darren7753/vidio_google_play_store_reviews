@@ -185,6 +185,7 @@ class Number:
     kind: str  # "negative", "topic", "day" (negative reviews on one day) or "other"
     up: bool | None = None  # for changes: did it go up?
     topic: str | None = None  # label of the topic it belongs to
+    past: bool = False  # is it from the period before?
 
     @property
     def unit(self) -> str:
@@ -208,7 +209,7 @@ def overall(c: Comparison) -> Fact:
     else:
         change, was = f"{abs(c.negative.change):.2f}", f"{c.negative.before:.2f}"
         up = c.negative.change > 0
-        numbers += [Number(was, "negative"), Number(change, "other", up)]
+        numbers += [Number(was, "negative", past=True), Number(change, "other", up)]
         moved = f"{'up' if up else 'down'} {change} pp from {was}% {c.before.when}"
         text = f"{share}% of reviews were negative, {moved}."
         if not c.negative.clear:
@@ -264,7 +265,7 @@ def facts(c: Comparison) -> list[Fact]:
             value, number = rate(t)
             parts.append(f"{label} ({value} of reviews, {'up' if up else 'down'} {change} pp)")
             # The share before isn't in the sentence, but a text that works it out is right.
-            numbers += [number, Number(change, "topic", up, label), Number(f"{t.before:.2f}", "topic", topic=label)]
+            numbers += [number, Number(change, "topic", up, label), Number(f"{t.before:.2f}", "topic", topic=label, past=True)]
         if parts:
             listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
             found.append(Fact(f"Clearly {way} people complained about {listed}.", tuple(numbers)))

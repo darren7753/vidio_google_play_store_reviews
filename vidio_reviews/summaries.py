@@ -62,6 +62,7 @@ HINTS = {
     "repeats itself": "say each thing once",
     "crude word": "leave that out",
     "unknown number": "use only numbers from the facts of that question, and never calculate one",
+    "in the wrong period": "the share now belongs to the period this summary covers, and only the share after 'from' to the one before",
     "wrong words around": "write each number right after its own topic, with the right direction, up or down, just before the change",
 }
 SERIES = {"liga 1", "formula 1"}  # reviewers often write these without the number
@@ -169,6 +170,37 @@ def line_problem(line: str, facts: tuple[Fact, ...], given: str) -> str | None:
     return None
 
 
+def _names(period: Period) -> str:
+    """A pattern for the ways a text can name a period: '20 Dec 2026', 'December 20', 'week 51', 'Nov', 'Q3 2026'."""
+    d = period.start
+    names = {period.name}
+    if period.grain == "Daily":
+        for day in (f"{d.day} {d:%b}", f"{d.day} {d:%B}", f"{d:%b} {d.day}", f"{d:%B} {d.day}"):
+            names |= {day, f"{day} {d.year}", f"{day}, {d.year}"}
+    elif period.grain == "Monthly":
+        names |= {f"{d:%b}", f"{d:%B}", f"{d:%B} {d.year}"}
+    elif period.grain == "Quarterly":
+        names.add(period.name.split()[0])
+    return "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+
+
+def _wrong_period(line: str, facts: tuple[Fact, ...], job: Job) -> str | None:
+    """A share said to be from the other period, as in '68.03% of reviews in Nov' when that is December's."""
+    if job.before is None:
+        return None
+    numbers = [n for f in facts for n in f.numbers if n.unit == "%"]
+    for m in re.finditer(r"(?<![\w.])(\d+\.\d+)%", line):
+        past = {n.past for n in numbers if n.text == m.group(1)}
+        if len(past) != 1:  # both periods have this number, so either name is right
+            continue
+        other = job.period if past.pop() else job.before
+        # Only words like "of reviews were negative" may come between; "from" or "than" starts another number.
+        between = r"(?:(?!\b(?:from|than|compared|versus|vs|to|in|on)\b)[^\d%.,;])*?"
+        if re.match(rf"{between}\b(?:in|on|for|during) (?:the same days of )?(?:{_names(other)})(?!\w)", line[m.end() :], re.I):
+            return m.group(1)
+    return None
+
+
 def _opposite(line: str, up: bool | None) -> bool:
     """Does a line about a rise use a word for a fall, or the other way around?"""
     return up is not None and re.search(DOWN if up else UP, line, re.I) is not None
@@ -198,6 +230,8 @@ def problem(lines: list[str], job: Job) -> str | None:
         given = " ".join([*names, *(f.sentence for f in facts), *(job.voices if at == 3 else ())]).casefold()
         if reason := line_problem(_without_dates(line, job), facts, given):
             return f"{at + 1}: {reason}"
+        if share := _wrong_period(line, facts, job):
+            return f"{at + 1}: puts {share} in the wrong period"
         if word := re.search(r"\b(today|yesterday|tonight|tomorrow)\b", line, re.I):
             return f"{at + 1}: says {word.group()}"
     first = job.answers[0][0]

@@ -64,10 +64,11 @@ The latest day, week, month, quarter and year, as Sahabat-AI sums them up at the
 <details>
 <summary><b>Monthly: Dec 2026, so far</b> (1 Dec – 21 Dec 2026), compared with the same days of Nov 2026 (1 Nov – 21 Nov 2026)</summary>
 
-- **Is it better or worse?** Negative reviews are worse, up **1.94 pp** to **68.03%** of reviews in the same days of Nov 2026. This is within the normal ups and downs, with 366 reviews.
-- **Is it a trend?** Negative reviews are steady, at **70.64%** over the last four months, and **69.02%** in the four before.
+- **Is it better or worse?** **68.03%** of reviews were negative, up **1.94 pp** from **66.09%** in the same days of Nov 2026. With 366 reviews, that is within the normal ups and downs.
+- **Is it a trend?** No, negative reviews are steady: **70.64%** over the last four months, and **69.02%** in the four before.
 - **What is behind it?** The biggest complaint was **Buffering & playback**, in **16.67%** of reviews. No single complaint clearly grew or shrank. 12 Dec stood out, with 38 negative reviews instead of the usual 9.50.
-- **What are people saying?** Reviewers said they couldn't watch BYON, and had problems with PPV. Some people were happy about BYON. They complained about buffering, lag, and poor quality live streams. They said they couldn't watch after paying, and that the app took money without permission.
+
+*Sahabat-AI hasn't written this one yet, so it's worked out from the numbers.*
 
 </details>
 
@@ -234,11 +235,11 @@ flowchart LR
 ```
 
 - **It never calculates.** It gets finished facts, from the same code that feeds the charts, and only has to put them into words.
-- **Every line is checked.** Each number must belong to that question, with the right unit, topic and direction. Each name must appear in the reviews it was given. A change that could be chance can't be called "significant".
+- **Every line is checked.** Each number must belong to that question, with the right unit, topic, direction and period. Each name must appear in the reviews it was given. A change that could be chance can't be called "significant".
 - **Counting finds the story.** When I asked it to sum up a whole week, I got the same bland "people complained about buffering" almost every time. Now code first finds the words that are suddenly everywhere, and it reads the reviews behind them. That's how it knows about matches like Persija vs Arema.
 - **There's always a fallback.** If no text passes after six tries, or the numbers change later, the page shows the plain facts instead.
 
-My first version of these checks only looked at numbers and names, and reading the texts showed that wasn't enough. It called a change that could be chance "significant", called a drop in negative reviews "worse", and gave a whole day's negative reviews to one topic. All of these are now rejected. In the first full run, **1,716 of 1,724 periods** ended up with a text that passes.
+My first version of these checks only looked at numbers and names, and reading the texts showed that wasn't enough. It called a change that could be chance "significant", called a drop in negative reviews "worse", gave a whole day's negative reviews to one topic, and said December's share was November's. All of these are now rejected. In the first full run, **1,716 of 1,724 periods** ended up with a text that passes.
 
 It can still misread a review, so the dashboard says that these texts are written by AI and can be wrong.
 

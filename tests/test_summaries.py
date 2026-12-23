@@ -87,6 +87,13 @@ def test_a_correct_text_passes():
         (3, "Reviewers said", "They said the app has porn, and reviewers said", "4: crude word porn"),
         (3, "Reviewers said they couldn't watch Byon Combat 3.", "They couldn't watch what they had paid for. Some couldn't watch what they had paid for.", "4: repeats itself"),
         (0, "80.00%", "80.00", "1: no unit after 80.00"),
+        (0, "80.00% of reviews were negative", "80.00% of reviews were negative in week 50", None),
+        (0, "80.00% of reviews were negative", "80.00% of reviews were negative in week 49", "1: puts 80.00 in the wrong period"),
+        (0, "50.00% in week 49", "50.00% in week 50", "1: puts 50.00 in the wrong period"),
+        (0, "up 30.00 pp from 50.00% in week 49", "up 30.00 pp from week 49", None),
+        (0, "80.00% of reviews were negative, up", "80.00% of reviews were negative compared with 50.00% in week 49, up", None),
+        (2, "in 60.00% of reviews, up", "in 60.00% of reviews in week 49, up", "3: puts 60.00 in the wrong period"),
+        (2, "in 60.00% of reviews, up 50.00 pp", "rising from 10.00% in week 50 to 60.00%", "3: puts 10.00 in the wrong period"),
         (0, "It got worse", "It got worse today", "1: says today"),
         (3, "Reviewers said", "About Payment & access, reviewers said", "4: repeats a topic name"),
     ],
@@ -136,6 +143,20 @@ def small_change():
 )
 def test_a_change_that_could_be_chance_is_not_called_big(line, reason):
     assert summaries.problem([line, *GOOD[1:]], small_change()) == reason
+
+
+def test_a_share_of_an_unfinished_month_is_not_put_in_the_month_before():
+    month = Period("Monthly", date(2026, 12, 1), date(2026, 12, 21), date(2026, 12, 31))
+    before = Period("Monthly", date(2026, 11, 1), date(2026, 11, 21), date(2026, 11, 30))
+    job = summaries.Job(month, before, FOUND, ())
+    for text, wrong in (
+        ("Up 30.00 pp to 80.00% of reviews in the same days of Nov 2026.", "80.00"),
+        ("Up 30.00 pp to 80.00% of reviews in November.", "80.00"),
+        ("Up 30.00 pp to 80.00% of reviews, from 50.00% in the same days of Nov 2026.", None),
+        ("Up from 50.00% in November 2026 to 80.00% in Dec 2026.", None),
+        ("Up from 50.00% in December to 80.00%.", "50.00"),
+    ):
+        assert summaries._wrong_period(text, FOUND[0], job) == wrong
 
 
 def test_the_first_period_is_not_compared():
