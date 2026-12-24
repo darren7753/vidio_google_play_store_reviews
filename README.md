@@ -11,7 +11,7 @@
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/query-DuckDB-FFF000?logo=duckdb&logoColor=black)
 ![Parquet](https://img.shields.io/badge/storage-Parquet-50ABF1?logo=apacheparquet&logoColor=white)
-![Sahabat-AI](https://img.shields.io/badge/LLM-Sahabat--AI%209B-FFB23E?logo=huggingface&logoColor=black)
+![Sahabat-AI](https://img.shields.io/badge/LLM-Sahabat--AI%209B-DC027A?logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAIfklEQVR42rWXe4ydRRXAf2dmvu%2B%2Bt71AW1qrBCxBtiAKApGg3RqMpDQQga0SCYoiKBAfEaQocL3BgKHBACIRlACiRLuYGDU0EqTbPwhaKY9CQYsCFmnTN7t7X99j5vjHvVsWSlBUTjKZbyZfZs45M%2Bd3zsA7IAoCoJefVNNbPnDM9Nz0%2FEyRt1pknIadHo8AMP7vdz%2BuJRy2IXDsaUO0tz%2FMgs5RxFN3ywUvf1EbGGkS%2FiMF%2FmsxQAC98LibOdJ8hWi3Z2HHYtoncfrUH1mNkRX46d%2Fd%2FpargPDUvFXl8p72ilw6dRO6wZFgSTD7WhdLum9sScB0pZB3XFxMPkopLIeup5AppUQx6ZUCp%2BsoOnM%2Ft78J3xERwqbdrXvelZfO6tLDEWHJMRgsgoFBr31z8UAOJkDI4MhZsFByTE8oZZaQKvV0mT7CBxGe1NXYaS%2B8ToHVjFpohseL1x1f7eVnbWdPJnTF7LO%2BN7C2t88LZqZnQk9dLJE9pQ611DHkoZBCnHpK6si4QuDT%2BoYTe%2BOt1DjJVhYVIBdDcIbgBO%2BEYAVvwVvB2%2F44WME7JIgld3JYaStzpUG7fQ4%2BuYpymlHMDS0CjjP1UY5klKDa39vNtH6UsfBY5XtHlzvZ6W1aQQhO8Qq5F7y1eDF4LAGDxxCweARPQb1VEbqT2WnVyx97ct%2BdGneLGNLPMUlClQITXC7C53V1X4EZHhhFQIu95JtVNQ7yAHkooFLHOScqXnzuxef5oB%2B0TMWnwYQ9nUi%2BUd269UkdHY519XCsq7EU8hvokGGIaBOIOEfXc9i0F%2FrAoGGgqetr1x1%2BUMtvFO3ESlereJNLd7ePkpu7Nnswi%2FzuAj0gARIKg76oPZkMycSi9gs71rLE7WSuAgyPbrJHjT2X6jrGqHM2E%2FSYRZEJbpOP6CWq2IECq62wwj9tr719nncXTrEnreDj3HT%2FtqMSlh07dfvz%2FxMTlMPZxEZy4gF5urQ5gpPY6vrWrwiPzF51SHEiObdFKxiCDZJnk7E%2F79ipO55XGnE%2FzmZKc%2FroRBjzP68uP6juD17kcAwRUcJRAspOzC6Zl9Zv%2BvEzdk7yIdqSMj%2BrsGDbpSJc6cbBLIV841Ty9VkalSeZTKtIPCXp5uHkjkefYTSG8bB%2FxCxhDa%2FYZYwlP3DnfNi0i79SovkOhyHGERERUSCiIoHwtYuDRQCNEKMcs%2FkCvXLbLaIg6%2BfcMK%2B%2BK90caVINdDQiFSdZa3clO%2FHo1p3PvXXimVe5R0YeHdL60Q7yCpEtE1EZtDIRVSIqEon0FQDFQ80S7bnOCejTe%2FzFdS3UJpjKLcF5ci2pr9U7yYNborN%2FqjabNPSMoaeGFENXArkenOya9Vc94IygxSM9uS8SO4dRhxGHwWGIBr2ovD79SBpQe4J7ZN6quW5HelGbttKHCoYgPVJKwS%2BsBfMtkykWRdABdgOQAsLzLCTD%2BggRiwSL4BDto9pgEXUYu1%2BuVTGIbnC1vf7cIXVzO0wFSzCCR8gxeDKy8CpJMPSwA%2BwaEoSEMm39J%2FXoFRYwV6ytUGDa9VViyjhqFKhqgYDX10xXBWuQ3qtUsx864%2FP3IEZVVFGPEgaxkyt4EXIr%2BL7WBKRPQW%2BQaBMHjreQOxbGvZ25A0jVUyQhlQhHV%2FM4SvSzBV9ZAdngIouHksO8erfsvfpl166wpj7Z%2FWpVUxPIBik2x4D0kRtmoNcDniLBtUX%2B8ic1H29yVz7g0ZuL8ICaVUcQ4mMg9WAs0u1S7d2sEyruxO7Vv1%2B54sbxM9a7JZXduzw2tsUk7dW6WTsz3lqCzmR%2FhNeM8GJelIuanXX5aoZjWOxn7jkKjAHHMxwdSrOH8dsJlj5LSgXsxH0y0XxJWWxFAN3yu1PdFl1T3TmZaxw5SbNtF%2F1i40mjT2xpdUIu5XZXYQqAKi3ed%2BHyPTSbYRq7c9ghI1yyL8uOs0lGWCDCRZmWmifSG1qHhqjvEcmptt7P1DWboSFCo2G0CfLQ4vXUysfR6aUMVWO6nS9z8pk%2FwggEffsYFtDid08gKd1PcO%2BGNINyhJu6T%2FKVn5nGv7B2rWPp0tw%2BfP9ZoVS6n1Y7oxBHJOlLB3f3Lj753oeS4eFhpdmEJUtMc926%2FCa3%2FPiaqR4yRDGUiaRqLSViasQUibQS7OxyXlxaCoVPGY0jSAOIICZQah1H55qNMGqEMS%2BA0GgIIyMGv%2FMJSsWj6PQyZlUjJlsXcMqKO7nrruLoqgfC2LNjadMsu%2BoArV07W0vUKVElpiIRFeI%2B8YioaYGI6fQRBnVb2WKmfi1h5SeVUSuM%2Bel8pYyMGJYuzRFuwA1qlDRTjFyGqnD%2B%2Bb2xZ8fSL3zs0hMsUUNV1RPyDO9Tcp9o7hPNfE8z39XMt0nzjCTvx7xI3%2FpUKXD9a9f09WW5oApr1sTEracpFhbRSwKF2Lpu%2BvD8nfnjB%2Fr4kONvX7fs8EderFRMLdRDyVSJX8f8yhtygOkvn0PRYtoPil5xqmrDCM3wxppQGR%2B3LFuWADcSxwJgeqnW8%2Fhjs%2BOhyxZs7YzO3fCPiuBCFKw4THBIcH38zvg2wWKDQQZEQxCEOL%2B%2BX5AvFt60KB0Z8agKvvczplpbiGMz1FE9aOuUr%2B9o5%2B%2F97VPUehllWzZViaUikSlLZMoSm8qMVpXIlCQyiDOINUjRYlu%2FlOTb65SGEVb4N38XiChr1zo%2BcV6bP4zdVA3R9%2BfsbWcH9KyZv2XSFja%2BcKu3%2FMZFWddhERTFk5MTKJIT8HgyciwZ%2FaA3gtiEzso%2F90%2BjqW%2F9NtR%2BzqyPjQ3Vk%2FyF%2Bd34gEOnYop%2F33rbT2770iXTJdb%2FU%2FZ7GzYaappNCSfceu%2FZ83vF6%2Bdsb7805KNzahs2v7qttU1O2bD3LVUYfdPZsSDwNmg28ERjSaP4jj5kgX8BeT0e4HKE8ckAAAAASUVORK5CYII%3D)
 ![llama.cpp](https://img.shields.io/badge/inference-llama.cpp-555)
 ![Kaggle](https://img.shields.io/badge/GPU-Kaggle-20BEFF?logo=kaggle&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/schedule-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
@@ -37,7 +37,7 @@ I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitH
 
 ## What the reviews say
 
-The latest day, week, month, quarter and year, as Sahabat-AI sums them up at the top of the dashboard. Click one to open it.
+<img src="static/sahabat-ai.png" alt="" height="20" align="top"> **Sahabat-AI summary** of the latest day, week, month, quarter and year, the same as on the dashboard. Click one to open it.
 
 <!-- summary -->
 <details>
@@ -205,6 +205,8 @@ The repo is public, so reviewer names, photos and even Vidio's replies (which gr
 
 ### Why Sahabat-AI
 
+<a href="https://sahabat-ai.com/"><img src="static/sahabat-ai.png" alt="Sahabat-AI logo" width="72" align="right"></a>
+
 The reviews are Indonesian, but not the kind in textbooks: *"lemoooot banget, tiap mau nonton tapi videonya ga mau ke putaran sma skali"*. [Sahabat-AI](https://huggingface.co/GoToCompany/gemma2-9b-cpt-sahabatai-v1-instruct) was made for this: it's an open model for Indonesian, Javanese and Sundanese, started by **GoTo Group** (the company behind Gojek and Tokopedia) and **Indosat Ooredoo Hutchison**, and developed by GoTo with **AI Singapore**. Because it's open, I can run it myself.
 
 For every review since 2023, even a single "mantap", it picks:
@@ -324,11 +326,11 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
 
 <table>
   <tr>
-    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-dark.webp"><img src="docs/media/overview-light.webp" alt="Overview page with a short summary, four key numbers, the trend, the complaints behind it and real reviews"></picture></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-dark.webp"><img src="docs/media/overview-light.webp" alt="Overview page with four key numbers, the folded Sahabat-AI summary, the trend, the complaints behind it and real reviews"></picture></td>
     <td width="50%"><img src="docs/media/topics.webp" alt="Topics page with every topic's share, change and trend, and a closer look at what exactly goes wrong with Buffering & playback"></td>
   </tr>
   <tr>
-    <td><b>Overview.</b> Any day, ISO week, month, quarter or year in four questions: is it better or worse, is it a trend, what is behind it, and what are people saying?</td>
+    <td><b>Overview.</b> Any day, ISO week, month, quarter or year: the key numbers, a Sahabat-AI summary to unfold, and four questions: is it better or worse, is it a trend, what is behind it, and what are people saying?</td>
     <td><b>Topics.</b> One complaint at a time: how common it is, where it's going, what exactly goes wrong, and what people say.</td>
   </tr>
   <tr>
@@ -348,6 +350,7 @@ Some choices behind it:
 - **The parts add up.** Each complaint is measured as a share of *all* reviews, so the nine topics add up to the negative share, and their changes explain its change exactly.
 - **Unfinished periods are compared fairly.** You can look at a day, an ISO week, a month, a quarter or a year. If it isn't over yet, it's compared with the same number of days of the one before, so it never looks like a drop.
 - **"Unusual" has a definition.** A day is flagged when it has at least twice its usual number of negative reviews *and* is well outside the normal range of the eight weeks before.
+- **Short answer first.** The numbers come first, and the summary's title already says whether it got better or worse. The full text is one click away.
 - **Colors have fixed jobs.** Vidio's red is for buttons and links, blue is for ordinary numbers, and green, yellow and red only ever mean good, neutral and bad. It works in light and dark mode.
 
 ## Run it yourself
@@ -390,6 +393,6 @@ data/            reviews, labels and store stats, updated every day
 
 ## License
 
-The code is released under the [MIT License](LICENSE), © Mathew Darren Kusuma. It covers the code only, not the reviews, the Vidio name and logo, or Sahabat-AI, which belong to their owners and keep their own terms.
+The code is released under the [MIT License](LICENSE), © Mathew Darren Kusuma. It covers the code only, not the reviews or the Vidio and Sahabat-AI names and logos, which belong to their owners and keep their own terms.
 
-<sub>A personal project, not affiliated with or endorsed by Vidio.</sub>
+<sub>A personal project, not affiliated with or endorsed by Vidio or Sahabat-AI.</sub>

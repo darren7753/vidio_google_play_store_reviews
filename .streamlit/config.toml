@@ -7,6 +7,9 @@
 [browser]
 gatherUsageStats = false
 
+[server]
+enableStaticServing = true  # for the Sahabat-AI logo inside text
+
 [theme]
 font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap"
 headingFont = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..800&display=swap"

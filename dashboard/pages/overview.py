@@ -14,8 +14,6 @@ if c is None:
 now = data.within(reviews, view.now)
 bad = data.negative(now)
 
-ui.verdict_card(reviews, view, c)
-
 tiles = st.columns(4)
 tiles[0].metric(
     "Negative reviews", f"{c.negative.now:.2f}%", **ui.rate_delta(c.negative),
@@ -39,6 +37,8 @@ tiles[3].metric(
     border=True, height="stretch",
     help=f"Half of the replies come faster than this. Vidio replied to {now['replied'].mean():.2%} of these reviews.",
 )  # fmt: skip
+
+ui.summary_card(reviews, view, c)
 
 METRICS = {
     "Negative reviews": ("negative", {"number": "%.2f%%", "axis": "{value}%", "y_max": 100}),

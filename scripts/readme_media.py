@@ -58,11 +58,10 @@ def pick_period(page: Page, text: str) -> None:
 def still(mode: str, out: Path) -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
-        size = {"width": 1360, "height": 1700}
+        size = {"width": 1360, "height": 1250}
         page = browser.new_context(viewport=size, color_scheme=mode, device_scale_factor=1.5).new_page()
         open_page(page, wait=5500)
         page.screenshot(path=out / f"overview-{mode}.png")
-        page.set_viewport_size({"width": 1360, "height": 1250})
         if mode == "dark":
             open_page(page, "releases")
             page.screenshot(path=out / "releases.png")
@@ -124,7 +123,9 @@ def demo(out: Path) -> None:
         pick_period(page, EXAMPLE_WEEK)
         page.evaluate(CURSOR, [*at, False])
         snap(14)
-        scroll(150, 300, 450, 600)
+        title = page.locator(".st-key-summary summary").bounding_box()
+        click(title["x"] + 90, title["y"] + title["height"] / 2, 1200, 10)
+        scroll(100, 200, 300, 400, 500, 600)
         snap(8)
         button = page.get_by_role("button", name="Read 12 Dec")
         while (read := button.bounding_box())["y"] < 300:  # it's at the end of the summary

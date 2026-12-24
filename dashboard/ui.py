@@ -17,6 +17,13 @@ CREDIT = (
     "(PT GoTo Gojek Tokopedia Tbk) and **Indosat Ooredoo Hutchison**, and this model was developed by GoTo and "
     "**AI Singapore**, on top of Google's Gemma 2."
 )
+# The mark from sahabat-ai.com. Streamlit serves the static folder (see config.toml).
+SAHABAT = "![Sahabat-AI](app/static/sahabat-ai.png)"
+# Streamlit shrinks images in titles to 12 px, too small to recognize a logo.
+SUMMARY_TITLE = """<style>
+.st-key-summary summary p { font-size: 1.1rem; }
+.st-key-summary summary img { height: 1.4rem; max-height: none; margin-right: 0.4rem; vertical-align: -0.3rem; }
+</style>"""
 REVIEWS_PAGE = "dashboard/pages/reviews.py"
 SENTIMENT_COLORS = {"positive": "green", "neutral": "yellow", "negative": "red"}
 SENTIMENT_CHIPS = {"positive": "#0B7A5E", "neutral": "#F2B53A", "negative": "#D93A40"}  # solid, for tables
@@ -155,15 +162,18 @@ def plain(text: str) -> str:
     return re.sub(r"([\\`*_$<>\[\]:~#|])", r"\\\1", text)
 
 
-def verdict_card(reviews: pd.DataFrame, view: data.View, c: data.Comparison) -> None:
+def summary_card(reviews: pd.DataFrame, view: data.View, c: data.Comparison) -> None:
+    """The written summary, folded because it's long. Its title already gives the short answer."""
     shown = data.summary_of(reviews, view, data.data_version())
-    with st.container(border=True):
-        st.subheader(headline(c), anchor=False)
+    name = f"{SAHABAT} **Sahabat-AI summary**" if shown.by_ai else "**Summary**"
+    st.html(SUMMARY_TITLE)
+    # The key keeps it open when another period is picked.
+    with st.expander(f"{name}   {headline(c)}", key="summary"):
         st.markdown("\n".join(f"- **{question}** {highlight(answer)}" for question, answer in shown.answers) + "\n" + said(shown))
         with st.container(horizontal=True, vertical_alignment="center", gap="small"):
             if shown.by_ai:
                 st.caption(
-                    ":material/auto_awesome: Written by Sahabat-AI, so it can make mistakes. Its numbers are checked "
+                    "Written by Sahabat-AI, so it can make mistakes. Its numbers are checked "
                     "against the data, and the quotes are real reviews. The rest is what reviewers said, not proven facts."
                 )
             if shown.words and st.button(
@@ -270,5 +280,5 @@ def about() -> None:
             "the same number of days of the one before.\n\n"
             "**Privacy**\n\n"
             "Reviewer names and photos are never stored.\n\n"
-            f"An independent project, not affiliated with Vidio. [Source code]({REPO})"
+            f"An independent project, not affiliated with Vidio or Sahabat-AI. [Source code]({REPO})"
         )
