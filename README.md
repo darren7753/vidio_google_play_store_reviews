@@ -30,7 +30,7 @@ I built the first version in 2023 with GPT-3.5 and MongoDB. It worked until GitH
 | | 2023 | 2026 |
 |---|---|---|
 | **Who reads the reviews** | GPT-3.5 Turbo, paid per token | Sahabat-AI 9B, an open Indonesian model on a free GPU |
-| **Time for the full history** | About 22 hours for 20,707 reviews, including translation | **About 4.5 hours for 49,475** |
+| **Time for the full history** | About 22 hours for 20,707 reviews, including translation | **About 4.5 hours for 49,535** |
 | **Storage** | MongoDB Atlas, fully reloaded every run | Parquet files in this repo, queried with DuckDB |
 | **If a call fails** | Silently saved as "Others" | Nothing is saved, and the next run tries again |
 | **Edited reviews** | Never noticed | Found, updated and labeled again |
@@ -43,55 +43,91 @@ The latest day, week, month, quarter and year, as Sahabat-AI sums them up at the
 <details>
 <summary><b>Daily: 22 Dec 2026</b>, compared with 21 Dec 2026</summary>
 
-- **Is it better or worse?** Negative reviews were worse on 22 Dec 2026, with **65.22%** of reviews negative, up **10.67 pp** from **54.55%** on 21 Dec 2026. This is within the normal ups and downs, given 23 reviews.
-- **Is it a trend?** Negative reviews are steady: **66.67%** over the last four days, and **51.72%** in the four before.
-- **What is behind it?** The biggest complaint was **Buffering & playback**, in **17.39%** of reviews. No single complaint clearly grew or shrank.
-- **What are people saying?** Reviewers said buffering and playback problems were common, especially during live matches like Serie A and Super League Indonesia. Some people complained about slow speeds and lag, even with good internet connections. Others said they couldn't access their subscriptions or claimed to have been scammed.
+- **Is it better or worse?** No clear change: **65.22%** of reviews were negative, up **6.13 pp** from **59.09%** on 21 Dec 2026. With 23 reviews, that is within the normal ups and downs.
+- **Is it a trend?** Yes, negative reviews are rising: **67.74%** over the last four days, up **17.74 pp** from **50.00%** in the four before.
+- **What is behind it?** The biggest complaint was **Payment & access**, in **13.04%** of reviews. No single complaint clearly grew or shrank.
+- **What are people saying?** Biggest complaint first, as a share of all reviews:
+  - **Payment & access** (13.04%, down 0.59 pp): mostly paid but can't watch, or the package isn't active (8.70%); also being asked to pay again (4.35%).
+  - **Ads** (13.04%, up 3.95 pp): too many ads (4.35%); ads in the middle of live matches or key moments (4.35%); and ads that freeze or restart the video (4.35%).<br/><em>“iklannya makin BANYAK ya, jadi nyaman mau nnton😊”</em>
+  - **Buffering & playback** (13.04%, up 3.95 pp): buffering, freezing or lag.<br/><em>“sering ngelag2 padahal jaringan bagus pakai wifi+paket data, pakai paket data pun tetep sama ngelag2 gimana mau nonton nya kalau sering2 ngelag”</em>
+  - **Subscription & price** (8.70%, up 4.15 pp): having to pay to watch (4.35%) and needing another package on top of the one they have (4.35%).<br/><em>“kirain gratis nonton tv lokal ternyata bayar juga”</em>
+  - **Login & OTP** (4.35%, down 0.20 pp): not being able to log in or sign up.
+  - **The rest:** Other (8.70%, down 4.94 pp), most often no reason given (4.35%); TV & casting (4.35%, up 4.35 pp), connecting a phone to the TV.
 
 </details>
 
 <details open>
 <summary><b>Weekly: Week 52, so far</b> (21 Dec – 22 Dec 2026), compared with the same days of week 51 (14 Dec – 15 Dec 2026)</summary>
 
-- **Is it better or worse?** Negative reviews are within the normal ups and downs, at **60.00%** of reviews, down **4.52 pp** from **64.52%** in the same days of week 51.
-- **Is it a trend?** Negative reviews are steady, at **63.18%** over the last four weeks, and **62.47%** in the four before.
-- **What is behind it?** The biggest complaint was **Buffering & playback**, in **15.56%** of reviews. No single complaint clearly grew or shrank.
-- **What are people saying?** Reviewers said buffering and playback problems made it hard to watch, especially live matches. They also complained about too many ads and small screens.
+- **Is it better or worse?** No clear change: **62.22%** of reviews were negative, up **0.93 pp** from **61.29%** in the same days of week 51. With 45 reviews, that is within the normal ups and downs.
+- **Is it a trend?** Negative reviews are steady: **61.69%** over the last four weeks, and **60.99%** in the four before.
+- **What is behind it?** The biggest complaint was **Payment & access**, in **13.33%** of reviews. No single complaint clearly grew or shrank.
+- **What are people saying?** Biggest complaint first, as a share of all reviews:
+  - **Payment & access** (13.33%, up 0.43 pp): most often paid but can't watch, or the package isn't active (6.67%); also being asked to pay again (2.22%) and payments or vouchers that don't go through (2.22%).<br/><em>“rugiiii banget udah bayar paket langganan siarannya gabisa diputar dicoba berkali2 tetep gabisa”</em>
+  - **Ads** (11.11%, down 1.79 pp): most often too many ads (4.44%); also ads even though they pay for a subscription (2.22%) and ads in the middle of live matches or key moments (2.22%).<br/><em>“kebanyakan iklan, layar menjadi hitam tidak ada gambarnya cuma ada suara”</em>
+  - **Buffering & playback** (11.11%, down 8.24 pp): mostly buffering, freezing or lag (8.89%); also videos that won't play (2.22%).<br/><em>“sering ngelag2 padahal jaringan bagus pakai wifi+paket data, pakai paket data pun tetep sama ngelag2 gimana mau nonton nya kalau sering2 ngelag”</em>
+  - **Subscription & price** (6.67%, up 0.22 pp): mostly needing another package on top of the one they have (4.44%); also having to pay to watch (2.22%).<br/><em>“kecewa parah saya masih berlanganan tapi buat nonton liga 1 sepakbola tidak bisa, masa disuruh langganan lagi parahh”</em>
+  - **Login & OTP** (4.44%, up 4.44 pp): not being able to log in or sign up.
+  - **The rest:** Other (11.11%, up 7.89 pp), most often no reason given (4.44%); Crashes & app errors (2.22%, up 2.22 pp), an app that won't open or install; TV & casting (2.22%, up 2.22 pp), connecting a phone to the TV.
 
 </details>
 
 <details>
 <summary><b>Monthly: Dec 2026, so far</b> (1 Dec – 22 Dec 2026), compared with the same days of Nov 2026 (1 Nov – 22 Nov 2026)</summary>
 
-- **Is it better or worse?** Negative reviews are slightly better, down **0.81 pp** to **63.57%** of reviews, with 387 reviews, which is within the normal ups and downs.
-- **Is it a trend?** Negative reviews are steady, at **67.36%** over the last four months, and **67.71%** in the four before.
-- **What is behind it?** The biggest complaint was **Buffering & playback**, in **15.76%** of reviews. No single complaint clearly grew or shrank. 12 Dec stood out, with 37 negative reviews instead of the usual 9.00.
-- **What are people saying?** Reviewers said they couldn't watch BYON, and had problems with PPV. Some people were happy about BYON. They complained about buffering, lag, poor live streams, and being unable to watch despite paying. They said they were charged for express but couldn't watch, and that the app was stealing their money. They said they couldn't watch despite having a subscription, and that they were charged for PPV but couldn't watch.
+- **Is it better or worse?** No clear change: **62.02%** of reviews were negative in December 2026, down **2.67 pp** from **64.69%** in the same days of November 2026. With 387 reviews, this is within the normal ups and downs.
+- **Is it a trend?** Negative reviews are steady: **66.13%** over the last four months, and **65.78%** in the four before.
+- **What is behind it?** The biggest complaint was **Payment & access**, in **15.76%** of reviews. No single complaint clearly grew or shrank. 12 December stood out, with 36 negative reviews instead of the usual 8.50.
+- **What are people saying?** Biggest complaint first, as a share of all reviews:
+  - **Stood out in the week of 7 Dec:** People were unhappy about not being able to watch BYON, and about problems with PPV. Some people were happy about BYON.
+  - **Payment & access** (15.76%, up 2.64 pp): mostly paid but can't watch, or the package isn't active (8.01%, up 4.57 pp); also money taken without their consent, or automatic renewal (3.62%) and payments or vouchers that don't go through (1.55%).<br/><em>“beli 3 kali paket tetap langganan tidak bisa di buka, padahal uang sudah keluar 3 kali top up”</em>
+  - **Buffering & playback** (11.89%, down 0.30 pp): mostly buffering, freezing or lag (8.53%); also videos that won't play (1.03%) and a black screen or missing sound (0.78%).<br/><em>“Ke-2 kalinya berlangganan tapi vidionya gangguan jaringan padahal udah di download, nonton online wifi juga masih ga bisa, aneh”</em>
+  - **Ads** (9.82%, down 3.62 pp): mostly too many ads (5.17%); also ads even though they pay for a subscription (2.07%) and ads in the middle of live matches or key moments (1.03%).<br/><em>“Iklan kurangin lah, udah bayar masih aja iklan berkali-kali. udah nonton iklan pun, tetep aja iklan nya nongol.”</em>
+  - **Subscription & price** (6.72%, down 0.16 pp): mostly having to pay to watch (3.62%); also prices that are too high or keep rising (1.81%) and needing another package on top of the one they have (0.78%).<br/><em>“kirain gratis nonton tv lokal ternyata bayar juga”</em>
+  - **Content** (5.17%, up 0.17 pp): films, series or anime that are missing (1.55%); TV channels that are missing or don't work (1.55%); and matches or sports events that aren't shown (0.52%).<br/><em>“kenapa pangeran 2 tidak ada padahal saya sampe bayar untuk nonton full series pangeran, dan saya pengen lanjut pangeran 2 tetapi tidak ada”</em>
+  - **The rest:** Other (5.94%, down 0.93 pp), most often no reason given (2.84%); Login & OTP (3.10%, down 0.02 pp), mostly not being able to log in or sign up (2.33%); Crashes & app errors (3.10%, down 0.96 pp), mostly errors and bugs (2.07%); TV & casting (0.52%, up 0.52 pp), connecting a phone to the TV.
 
 </details>
 
 <details>
 <summary><b>Quarterly: Q4 2026, so far</b> (1 Oct – 22 Dec 2026), compared with the same days of Q3 2026 (1 Jul – 21 Sep 2026)</summary>
 
-- **Is it better or worse?** Negative reviews are down slightly, within the normal ups and downs. **66.82%** of reviews were negative, down **1.50 pp** from **68.32%** in the same days of Q3 2026.
-- **Is it a trend?** Negative reviews are rising over time. **66.43%** over the last four quarters, up **9.11 pp** from **57.32%** in the four before.
-- **What is behind it?** Fewer people complained about **Ads**, but **Buffering & playback** was the biggest complaint. **12.53%** of reviews mentioned Ads, down **5.10 pp**. **17.21%** of reviews mentioned Buffering & playback. 21 Oct was the worst day, with 90 negative reviews instead of the usual 11.00.
-- **What are people saying?** Reviewers said the app crashed and lagged during the Persija vs Arema match, making it hard to watch. They also complained about problems with BYON and PPV, and some were unhappy about not being able to watch BYON.
+- **Is it better or worse?** No clear change: **65.65%** of reviews were negative, down **1.00 pp** from **66.65%** in the same days of Q3 2026. With 1,540 reviews, that is within the normal ups and downs.
+- **Is it a trend?** Negative reviews are rising: **64.82%** over the last four quarters, up **9.84 pp** from **54.97%** in the four before.
+- **What is behind it?** Clearly fewer people complained about **Ads** (**11.69%** of reviews, down **4.93 pp**). The biggest complaint was **Payment & access**, in **14.55%** of reviews. 2 days stood out. The worst was 21 Oct, with 89 negative reviews instead of the usual 11.00.
+- **What are people saying?** Biggest complaint first, as a share of all reviews:
+  - **Stood out in the week of 19 Oct:** People were talking about the Persija vs Arema match. They were unhappy about the app crashing, lagging, and not being able to watch the match.
+  - **Stood out in the week of 7 Dec:** People were unhappy about not being able to watch BYON, and about problems with PPV. Some people were happy about BYON.
+  - **Payment & access** (14.55%, up 0.74 pp): most often paid but can't watch, or the package isn't active (6.43%); also money taken without their consent, or automatic renewal (3.18%) and payments or vouchers that don't go through (1.62%).<br/><em>“aktifasi paket bonus paket vidio yang saya masukan selalu gagal. katanya kamu sudang klaim paket ini. tapi mau nonton kok masih saja belum terdaftar. huuu”</em>
+  - **Buffering & playback** (13.90%, up 1.70 pp): mostly buffering, freezing or lag (10.84%); also videos that won't play (0.84%) and a black screen or missing sound (0.71%).<br/><em>“layanan langganan tapi siaran tv rcti putus putus”</em>
+  - **Ads** (11.69%, down 4.93 pp): mostly too many ads (6.10%, down 3.88 pp); also ads even though they pay for a subscription (3.18%) and ads that freeze or restart the video (0.71%).<br/><em>“Kebanyakan iklan..enak2 nonton dikit2 iklaannn melulu, borinh”</em>
+  - **Subscription & price** (5.78%, down 0.14 pp): mostly having to pay to watch (3.18%); also prices that are too high or keep rising (1.23%) and needing another package on top of the one they have (0.58%).<br/><em>“kenapa aplikasi ini pake membayar juga ya?? padahal dulu gaa tuhh kesalll bgttt semenjak dibayar pake aplikasi ini saya tidak tertarik lagi”</em>
+  - **Content** (4.29%, down 0.44 pp): most often films, series or anime that are missing (1.17%); also TV channels that are missing or don't work (0.97%) and matches or sports events that aren't shown (0.78%).<br/><em>“animenya kurang komplit, minimal kalau udh nayangin season 1 lanjut season 2 dan seterusnya, jangan digantung gantung gini”</em>
+  - **The rest:** Other (7.27%, up 1.36 pp), mostly no reason given (4.55%); Crashes & app errors (4.09%, up 1.10 pp), mostly errors and bugs (2.21%, up 1.07 pp); Login & OTP (3.83%, up 0.07 pp), mostly not being able to log in or sign up (2.34%); TV & casting (0.26%, down 0.46 pp), mostly connecting a phone to the TV (0.19%).
 
 </details>
 
 <details>
 <summary><b>Yearly: 2026, so far</b> (1 Jan – 22 Dec 2026), compared with the same days of 2025 (1 Jan – 22 Dec 2025)</summary>
 
-- **Is it better or worse?** Negative reviews are worse than in the same days of 2025, up **9.23 pp** to **66.43%**.
-- **Is it a trend?** Negative reviews are rising, up **3.12 pp** over the last two years to **60.88%**.
-- **What is behind it?** More people complained about **Ads** (up **5.67 pp**) and **Buffering & playback** (up **1.08 pp**). 10 days stood out, with 31 Jan the worst, at 128 negative reviews.
-- **What are people saying?** Reviewers complained about not being able to watch certain shows and events, like Persib vs Persis Solo, Piala Dunia 2026 on TVRI, and Allobank Festival 2026, Cortis, and Pildun on Vidio. They also said the app crashed, they couldn't watch Trans7 and Trans TV, and were charged for a service they couldn't use.
+- **Is it better or worse?** Worse: **64.82%** of reviews were negative, up **9.98 pp** from **54.84%** in the same days of 2025.
+- **Is it a trend?** Yes, negative reviews are rising: **58.82%** over the last two years, up **3.25 pp** from **55.58%** in the two before.
+- **What is behind it?** Clearly more people complained about **Ads** (**12.87%** of reviews, up **5.12 pp**) and **Payment & access** (**15.79%** of reviews, up **1.39 pp**). 10 days stood out. The worst was 31 Jan, with 128 negative reviews instead of the usual 14.00.
+- **What are people saying?** Biggest complaint first, as a share of all reviews:
+  - **Stood out in the week of 26 Jan:** People were unhappy that Persib vs Persis Solo was not shown on TV and was only available on Vidio. They were also unhappy that Vidio was expensive.
+  - **Stood out in the week of 8 Jun:** People were unhappy that they couldn't watch Piala Dunia 2026 on TVRI through Vidio, even though they had paid for a subscription.
+  - **Stood out in the week of 15 Jun:** People were unhappy about not being able to watch Allobank Festival 2026, Cortis, and Pildun on Vidio. They also complained about the app crashing, not being able to watch Trans7 and Trans TV, and being charged for a service they couldn't use. Some people were happy about being able to watch Cortis on Vidio.
+  - **Payment & access** (15.79%, up 1.39 pp): most often paid but can't watch, or the package isn't active (6.92%, up 2.01 pp); also money taken without their consent, or automatic renewal (3.22%) and payments or vouchers that don't go through (2.04%).<br/><em>“GX jelas udh byr buat nonton salah satu episode film eh ttp GX ke buka padahal saldo udah masuk 😡”</em>
+  - **Ads** (12.87%, up 5.12 pp): mostly too many ads (7.12%, up 2.08 pp); also ads even though they pay for a subscription (3.73%, up 2.10 pp) and ads in the middle of live matches or key moments (0.75%).<br/><em>“harganya naik lg, udh bnyk iklannya, sebelll bgtt , udh ga berlangganan lg, malesss jdi nya, jdi seenak nya, mending naik harga klo GK ada iklan, ini iklan seabrek abrek.”</em>
+  - **Buffering & playback** (11.36%, up 0.84 pp): mostly buffering, freezing or lag (8.53%, up 1.01 pp); also videos that won't play (0.97%) and a black screen or missing sound (0.71%).<br/><em>“ini knp si apk, muter pake wifi malah patah2 giliran pakai paket data malah lancar, mau nton ucl muternya lama benerrrrrr”</em>
+  - **Content** (5.88%, up 0.35 pp): most often matches or sports events that aren't shown (1.77%); also TV channels that are missing or don't work (1.43%) and films, series or anime that are missing (0.97%).<br/><em>“Langganan buat lihat siaran langsung pertandingan Persela. Tapi malah ga ditayangin”</em>
+  - **Subscription & price** (5.63%, down 0.31 pp): mostly having to pay to watch (2.95%); also prices that are too high or keep rising (1.02%) and free TV channels or shows that now cost money (1.01%).<br/><em>“di suruh login buat nonton, uda login kudu berlangganan(bayar) yauda langsung copot gapake lama wkwk”</em>
+  - **The rest:** Other (6.97%, up 1.77 pp), mostly no reason given (4.58%, up 1.47 pp); Login & OTP (3.01%, up 0.87 pp), mostly not being able to log in or sign up (2.02%); Crashes & app errors (2.83%, down 0.04 pp), mostly errors and bugs (1.50%); TV & casting (0.47%, down 0.02 pp), most often the app not opening or not being available on their TV (0.15%).
 
 </details>
 
 > [!NOTE]
-> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data; the rest is what reviewers said, not proven facts. A period that isn't over yet is marked *so far* and compared with the same days of the one before. Rewritten every night. [The dashboard](https://vidioreviews.streamlit.app/) has every period since 2023.
+> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data, and the quotes are real reviews; the rest is what reviewers said, not proven facts. A period that isn't over yet is marked *so far* and compared with the same days of the one before. Rewritten every night. [The dashboard](https://vidioreviews.streamlit.app/) has every period since 2023.
 <!-- /summary -->
 
 ## The big picture
@@ -102,7 +138,7 @@ flowchart LR
     SC["GitHub Actions<br/>every night after 00:37<br/><b>scrape + upsert</b>"]
     REV[("<b>reviews</b><br/>one Parquet file<br/>per month")]
     LLM["Kaggle, free GPU<br/><b>Sahabat-AI 9B</b><br/>labels and summaries"]
-    LAB[("<b>labels + summaries</b><br/>topics, sentiment,<br/>four answers")]
+    LAB[("<b>labels + summaries</b><br/>topics, sentiment,<br/>exact problems")]
     DB["<b>DuckDB</b><br/>joins and<br/>queries"]
     APP["<b>Streamlit</b><br/>dashboard"]
 
@@ -175,29 +211,31 @@ For every review since 2023, even a single "mantap", it picks:
 
 - the **sentiment**: positive, neutral or negative
 - **one main topic** out of nine, from *Payment & access* to *Ads*
-- **up to two other topics**, but only when it's at least 70% sure
+- **what exactly is wrong**, if the review is negative: for *Ads*, too many, too long, or shown to people who already pay?
+- **up to two other topics**, but only when it's at least 80% sure
 
 ### Labels without writing a word
 
 Asking a language model to write an answer is slow, and you have to hope it sticks to the format. In 2023, more than 1,100 of GPT's answers came back in the wrong format.
 
-So for the labels, this one doesn't write anything. Each topic is a letter, and I read **how likely the model thinks each letter is** as its next word:
+So for the labels, this one doesn't write anything. Each choice is a letter, and I read **how likely the model thinks each letter is** as its next word:
 
 ```mermaid
 flowchart LR
-    P["Instructions + 9 topics<br/><i>the same for every review,<br/>computed once</i>"] --> M["Sahabat-AI 9B"]
+    P["Instructions, topics<br/>and short examples<br/><i>the same for every review,<br/>computed once</i>"] --> M["Sahabat-AI 9B"]
     R["The review<br/><i>'kenapa suka bgt ngelag,<br/>terlalu banyak iklan...'</i>"] --> M
-    M --> L["How likely is each letter?<br/><b>E: 92%</b>"]
+    M --> L["How likely is each letter?<br/><b>K: 82%</b>"]
     L --> T["Main topic<br/><b>Buffering & playback</b>"]
-    T --> A["Ask again:<br/>any other topic?"]
-    A --> E["<b>Ads 99%</b><br/>above 70%, so keep it"]
+    T --> A["Ask again:<br/>what exactly is wrong?<br/>any other topic?"]
+    A --> X["<b>Buffering, freezing<br/>or lag 99%</b>"]
+    A --> E["<b>Ads 99%</b><br/>above 80%, so keep it"]
 
     classDef inp fill:#f1f1f1,stroke:#777,color:#222
     classDef ml fill:#ece8ff,stroke:#6410cf,color:#222
     classDef out fill:#ffe5ea,stroke:#fc0f3a,color:#222
     class P,R inp
     class M,L,A ml
-    class T,E out
+    class T,X,E out
 ```
 
 That gives three things for free: **no answer to parse**, **a confidence for every label**, and **speed**. Putting the review at the *end* of the prompt also means the long instructions are only computed once, which made it 4× faster in my tests, with the same labels.
@@ -210,42 +248,62 @@ I rewrote the two topics, tested them on 200 reviews, and labeled everything aga
 
 ### Then it writes the summary
 
-At the top of the dashboard, Sahabat-AI answers four questions about the day, week, month, quarter or year you pick: is it better or worse, is it a trend, what is behind it, and what are people saying?
+At the top of the dashboard are four answers about the day, week, month, quarter or year you pick: is it better or worse, is it a trend, what is behind it, and what are people saying?
 
 ```mermaid
 flowchart LR
-    M["Metrics<br/><i>the same code that<br/>feeds the charts</i>"] --> F["Facts for each question<br/><i>'83.56% negative, up<br/>14.70 pp from week 42'</i>"]
-    W["Words suddenly used<br/>at least 8× more<br/><i>'persija', 'arema'</i>"] --> R["The reviews<br/>that use them"]
-    F --> AI["Sahabat-AI 9B<br/>writes four lines"]
-    R --> AI
+    M["Metrics<br/><i>the same code that<br/>feeds the charts</i>"] --> F["Facts for the first<br/>three questions<br/><i>'83.56% negative, up<br/>14.70 pp from week 42'</i>"]
+    F --> AI["Sahabat-AI 9B<br/>puts them into words"]
     AI --> C{"Do the checks<br/>pass?"}
-    C -- "yes" --> D["Dashboard"]
+    C -- "yes" --> D["Dashboard<br/>and README"]
     C -- "no: here's what<br/>was wrong" --> AI
+    L["Labels<br/><i>what exactly is wrong<br/>in each review</i>"] --> N["Count them<br/><i>'mostly buffering,<br/>freezing or lag'</i>"] --> D
+    L --> Q["Sahabat-AI 9B<br/>picks a real review<br/>to quote"] --> D
 
     classDef inp fill:#f1f1f1,stroke:#777,color:#222
     classDef ml fill:#ece8ff,stroke:#6410cf,color:#222
     classDef box fill:#fff4e0,stroke:#e08a00,color:#222
     classDef out fill:#ffe5ea,stroke:#fc0f3a,color:#222
-    class M,W,F,R inp
-    class AI ml
+    class M,F,L,N inp
+    class AI,Q ml
     class C box
     class D out
 ```
 
 - **It never calculates.** It gets finished facts, from the same code that feeds the charts, and only has to put them into words.
-- **Every line is checked.** Each number must belong to that question, with the right unit, topic, direction and period. Each name must appear in the reviews it was given. A change that could be chance can't be called "significant".
-- **Counting finds the story.** When I asked it to sum up a whole week, I got the same bland "people complained about buffering" almost every time. Now code first finds the words that are suddenly everywhere, and it reads the reviews behind them. That's how it knows about matches like Persija vs Arema.
-- **There's always a fallback.** If no text passes after six tries, or the numbers change later, the page shows the plain facts instead.
+- **What people say is counted, not described.** I first let it describe each complaint in its own words. About half of those texts failed the checks, and the rest were bland: "users complain about buffering, making it frustrating". Now it labels the exact problem in every negative review, and the summary counts those labels.
+- **Quotes are always real.** It only picks the letter of a review, so it can't change a word of it.
+- **Every line is checked.** Each number must belong to that question, with the right unit, topic, direction and period, and nothing important may be left out. A change that could be chance can't be called "significant". Only the line that fails is written again, with the reason.
+- **Counting also finds the story.** Code looks for words that are suddenly used at least 8× more, and Sahabat-AI reads the reviews behind them. That's how it knows about matches like Persija vs Arema.
+- **There's always a fallback.** If a line never passes, or the numbers change later, the page shows the plain fact instead.
 
-My first version of these checks only looked at numbers and names, and reading the texts showed that wasn't enough. It called a change that could be chance "significant", called a drop in negative reviews "worse", gave a whole day's negative reviews to one topic, and said December's share was November's. All of these are now rejected. In the first full run, **1,716 of 1,724 periods** ended up with a text that passes.
+My first version of these checks only looked at numbers and names, and reading the texts showed that wasn't enough. It called a change that could be chance "significant", called a drop in negative reviews "worse", gave a whole day's negative reviews to one topic, and said December's share was November's. All of these are now rejected, and every saved text is checked again each night, so a new check also finds old mistakes. **All 1,728 periods since 2023 have a summary that passes.**
 
 It can still misread a review, so the dashboard says that these texts are written by AI and can be wrong.
 
 ### Short reviews matter too
 
-At first I skipped reviews with only one or two words, because "bagus" doesn't say much. That was a mistake: they averaged **4.09 stars**, against 2.38 for the longer ones. Leaving them out made the app look far worse than it is. With them, the negative share for 2026 up to 21 December is **66.43%** instead of 78.96%.
+At first I skipped reviews with only one or two words, because "bagus" doesn't say much. That was a mistake: they averaged **4.09 stars**, against 2.38 for the longer ones. Leaving them out made the app look far worse than it is. With them, the negative share for 2026 up to 22 December is **64.82%** instead of 76.84%.
 
-Then they caught me out again. Someone wrote only "Vidio", with 5 stars, and it was labeled negative. The model had to choose between happy, mixed and unhappy, and none of those fits a review without an opinion. So I gave it one more choice, "the text gives no opinion about the app", which counts as neutral. In a test on 323 short reviews, it went from getting 17% of the ones without an opinion right to **all of them**, and clear complaints stayed negative. After labeling all 49,514 reviews again, the negative share since 2023 went from 62.41% to **58.96%**.
+Then they caught me out again. Someone wrote only "Vidio", with 5 stars, and it was labeled negative, because none of the choices fitted a review without an opinion. I fixed that one, but it raised a better question: what else is wrong that nobody has noticed?
+
+### Testing it properly
+
+So I built a test set: **1,518 reviews with the right answers**, written down before looking at the labels. It showed problems that reading a few examples never did. "ok" counted as neutral, and some real complaints did too if they were written as a question.
+
+The fix was in the instructions, not the model: more choices that each mean one clear thing, and short made-up examples. On 300 random reviews that weren't used to write the new wording:
+
+| Right answers | Before | After |
+|---|---|---|
+| **Sentiment** | 90.67% | **97.67%** |
+| **Main topic** | 92.33% | **95.00%** |
+
+What exactly is wrong is harder. In another 100 random negative reviews, the topic was right in 95, and the topic *and* the exact problem in 88. After labeling all 49,535 reviews again, the negative share since 2023 went from 58.96% to **56.82%**.
+
+Every night, [`check_quality.py`](scripts/check_quality.py) compares the labels with this test set and looks for obvious mistakes, missing labels and summaries that don't match the data. If something is off, the job fails and GitHub emails me.
+
+> [!NOTE]
+> **The labels are a guide, not the truth.** The right answers come from another AI model that read the reviews without seeing the labels, not from a person, and some reviews can fairly be read two ways. So read these percentages as "how often two careful readers agree".
 
 ### Bigger wasn't better
 
@@ -258,10 +316,7 @@ I also tested GoTo's newer 27B model on the same 200 reviews:
 | Main topics it was ≥99% sure of | 15% | 97%, even when wrong |
 | Seconds per review | **About 0.4** | About 1.1 |
 
-The 27B is almost always completely sure of itself, so its confidence says nothing and the 70% rule stops working. With this setup, the 9B is the better tool.
-
-> [!NOTE]
-> **The labels are a guide, not the truth.** Samples were checked by eye, but the accuracy hasn't been measured yet, so I don't claim a number. A set of 300 reviews and a small app to label them by hand ([`labeling/app.py`](labeling/app.py)) are ready for that.
+The 27B is almost always completely sure of itself, so its confidence says nothing and the rule for extra topics stops working. With this setup, the 9B is the better tool.
 
 ## The dashboard
 
@@ -270,11 +325,11 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
 <table>
   <tr>
     <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/overview-dark.webp"><img src="docs/media/overview-light.webp" alt="Overview page with a short summary, four key numbers, the trend, the complaints behind it and real reviews"></picture></td>
-    <td width="50%"><img src="docs/media/topics.webp" alt="Topics page with every topic's share, change and trend, and a closer look at Ads"></td>
+    <td width="50%"><img src="docs/media/topics.webp" alt="Topics page with every topic's share, change and trend, and a closer look at what exactly goes wrong with Buffering & playback"></td>
   </tr>
   <tr>
     <td><b>Overview.</b> Any day, ISO week, month, quarter or year in four questions: is it better or worse, is it a trend, what is behind it, and what are people saying?</td>
-    <td><b>Topics.</b> One complaint at a time: how common it is, where it's going, what else comes up with it, and what people say.</td>
+    <td><b>Topics.</b> One complaint at a time: how common it is, where it's going, what exactly goes wrong, and what people say.</td>
   </tr>
   <tr>
     <td><img src="docs/media/releases.webp" alt="Releases page in dark mode, comparing complaints between two app versions"></td>
@@ -288,7 +343,7 @@ The 27B is almost always completely sure of itself, so its confidence says nothi
 
 Some choices behind it:
 
-- **It knows noise from news.** Of the last 120 weekly changes in the negative share, 99 were small enough to be chance. So every change is green or red, but it's only called "a clear change" when it's bigger than chance alone would produce 19 times out of 20. The others say "could be chance".
+- **It knows noise from news.** Of the last 120 weekly changes in the negative share, 94 were small enough to be chance. So every change is green or red, but it's only called "a clear change" when it's bigger than chance alone would produce 19 times out of 20. The others say "could be chance".
 - **Every number has its unit.** A share that goes from 60% to 63% went up 3 percentage points, not 3%, so changes in a share are written in **pp**.
 - **The parts add up.** Each complaint is measured as a share of *all* reviews, so the nine topics add up to the negative share, and their changes explain its change exactly.
 - **Unfinished periods are compared fairly.** You can look at a day, an ISO week, a month, a quarter or a year. If it isn't over yet, it's compared with the same number of days of the one before, so it never looks like a drop.
@@ -310,14 +365,15 @@ uv run streamlit run streamlit_app.py
 | `uv run python -m vidio_reviews.update` | Collect new and edited reviews |
 | `uv run python -m scripts.label_on_kaggle` | Label new reviews and write new summaries on Kaggle (needs a Kaggle login, and your own username in the script) |
 | `uv run python -m scripts.update_readme` | Refresh the README's numbers and summaries from the data |
+| `uv run python -m scripts.check_quality` | Check the labels and summaries |
 | `uv run pytest` | Run the tests |
 
-To label the full history, open [`labeling/sahabat_ai_labeling.ipynb`](labeling/sahabat_ai_labeling.ipynb) on Kaggle with a T4 GPU. The exact code of my last full run is in [`labeling/kaggle_full_run.ipynb`](labeling/kaggle_full_run.ipynb).
+To label the full history, open [`labeling/sahabat_ai_labeling.ipynb`](labeling/sahabat_ai_labeling.ipynb) on Kaggle with a T4 GPU. The exact code of an earlier full run, with the older instructions, is in [`labeling/kaggle_full_run.ipynb`](labeling/kaggle_full_run.ipynb).
 
 ```text
 vidio_reviews/   scraping, storage, labeling and the definition of every metric
-scripts/         the daily Kaggle run, the README refresh, and the one-off import of the 2023 data
-labeling/        notebooks, and the app for labeling by hand
+scripts/         the daily Kaggle run, the README refresh, the nightly check, and the one-off import of the 2023 data
+labeling/        notebooks, the test set, and the app for labeling by hand
 dashboard/       data, charts and the four pages
 data/            reviews, labels and store stats, updated every day
 ```
@@ -330,7 +386,7 @@ data/            reviews, labels and store stats, updated every day
 
 ## What's next
 
-- Measure the labels against 300 reviews labeled by hand
+- Have a person answer 300 of the reviews too, with the small app in [`labeling/app.py`](labeling/app.py)
 
 ## License
 
