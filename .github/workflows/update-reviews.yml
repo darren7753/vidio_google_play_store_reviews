@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
-      - run: uv run pytest -q tests/test_pipeline.py tests/test_label.py tests/test_stories.py tests/test_summaries.py tests/test_readme.py
+      - run: uv run pytest -q tests/test_pipeline.py tests/test_label.py tests/test_stories.py tests/test_summaries.py tests/test_readme.py tests/test_check_quality.py
 
       # New reviews are saved first, so a labeling problem never loses them.
       - run: uv run python -m vidio_reviews.update
@@ -35,3 +35,6 @@ jobs:
       # The README's numbers and weekly summary come from the data, so they're refreshed too.
       - run: uv run python -m scripts.update_readme
       - run: scripts/commit_data.sh labels
+
+      # Last, because by now everything is saved. If something looks wrong, GitHub emails the owner.
+      - run: uv run python -m scripts.check_quality
