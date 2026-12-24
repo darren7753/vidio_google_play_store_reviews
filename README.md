@@ -1,6 +1,6 @@
 <div align="center">
 
-# Vidio Google Play Store Reviews
+# <img src="static/logo.png" alt="Vidio" height="38" align="top"> Google Play Store Reviews
 
 **What <!-- reviews -->284,000<!-- /reviews --> Google Play Store reviews, written since May 2015, say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model from 2023 on, and shown in a live dashboard.**
 
