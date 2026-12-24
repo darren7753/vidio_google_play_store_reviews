@@ -1,0 +1,189 @@
+{
+  "playback": {
+    "choices": [
+      {"key": "buffering", "label": "buffering, freezing or lag", "definition": "Buffering, loading, lemot, lag, macet, atau patah-patah"},
+      {"key": "black", "label": "a black screen or missing sound", "definition": "Layar hitam, gambar tidak muncul, atau suara tidak ada"},
+      {"key": "wont_play", "label": "videos that won't play", "definition": "Video tidak bisa diputar atau dibuka sama sekali"},
+      {"key": "quality", "label": "poor picture quality or a delayed stream", "definition": "Gambar buram, resolusi turun, suara buruk, atau siaran langsung terlambat"},
+      {"key": "jumps", "label": "videos that restart, repeat or skip", "definition": "Video mengulang dari awal, adegan berulang atau terlewati, atau suara tidak cocok dengan gambar"}
+    ],
+    "examples": [
+      ["lemot banget", "buffering"],
+      ["ngelek mulu", "buffering"],
+      ["suka ngadat", "buffering"],
+      ["baru sebentar udah macet lagi", "buffering"],
+      ["udah bayar masih aja lag", "buffering"],
+      ["nonton bola tersendat sendat", "buffering"],
+      ["udah pakai wifi kenceng tetep aja muter muter", "buffering"],
+      ["jaringan full tapi ngelag", "buffering"],
+      ["aplikasi lain lancar, cuma di sini yang lemot, padahal 4g", "buffering"],
+      ["cuma ada suaranya", "black"],
+      ["layarnya gelap pas siaran langsung", "black"],
+      ["filmnya diklik ga mau jalan", "wont_play"],
+      ["udah langganan tetep ga bisa nonton", "wont_play"],
+      ["gambarnya pecah kayak tv jadul", "quality"],
+      ["ditinggal sebentar malah mulai dari menit pertama lagi", "jumps"],
+      ["layarnya ga bisa diputar miring", "else"],
+      ["sering gangguan", "else"],
+      ["ga bisa download", "else"],
+      ["boros kuota", "else"]
+    ]
+  },
+  "ads": {
+    "choices": [
+      {"key": "subscriber", "label": "ads even though they pay for a subscription", "definition": "Sudah berlangganan atau membayar, tetapi tetap ada iklan"},
+      {"key": "many", "label": "too many ads", "definition": "Iklan terlalu banyak atau terlalu sering"},
+      {"key": "long", "label": "ads that are too long or can't be skipped", "definition": "Iklan terlalu lama atau tidak bisa dilewati"},
+      {"key": "live", "label": "ads in the middle of live matches or key moments", "definition": "Iklan memotong siaran langsung atau adegan penting"},
+      {"key": "breaks", "label": "ads that freeze or restart the video", "definition": "Iklan macet, atau setelah iklan video rusak atau mengulang dari awal"}
+    ],
+    "examples": [
+      ["percuma bayar, iklan tetep nongol", "subscriber"],
+      ["dikit dikit iklan", "many"],
+      ["isinya iklan semua", "many"],
+      ["masa iklannya dua menit ga bisa di skip", "long"],
+      ["pas mau gol malah iklan", "live"],
+      ["abis iklan filmnya ngulang", "breaks"],
+      ["iklannya ga sopan buat anak anak", "else"],
+      ["udah bayar mahal malah kebanyakan iklan", "subscriber"],
+      ["iklannya dua menit sendiri", "long"]
+    ]
+  },
+  "payment": {
+    "choices": [
+      {"key": "cant_watch", "label": "paid but can't watch, or the package isn't active", "definition": "Sudah bayar atau punya paket, tetapi paket tidak aktif atau tidak bisa menonton"},
+      {"key": "pay_again", "label": "being asked to pay again", "definition": "Sudah bayar atau berlangganan, tetapi disuruh bayar atau berlangganan lagi"},
+      {"key": "charged", "label": "money taken without their consent, or automatic renewal", "definition": "Saldo, pulsa, atau uang terpotong tanpa izin, atau perpanjangan otomatis"},
+      {"key": "fails", "label": "payments or vouchers that don't go through", "definition": "Pembayaran, pembelian paket, atau voucher gagal, ditolak, atau dipersulit"},
+      {"key": "refund", "label": "refunds and cancelling", "definition": "Minta uang kembali, atau tidak bisa berhenti berlangganan"}
+    ],
+    "examples": [
+      ["paket udah kebeli tapi ga kebuka juga filmnya", "cant_watch"],
+      ["uang kepotong tapi paketnya ga masuk", "cant_watch"],
+      ["sudah premium kok ditagih langganan lagi", "pay_again"],
+      ["tau tau saldo berkurang buat perpanjangan", "charged"],
+      ["bayar pakai gopay gagal terus", "fails"],
+      ["vouchernya ga bisa ditukar", "fails"],
+      ["gimana cara batalin langganan", "refund"],
+      ["uang saya tolong dibalikin", "refund"],
+      ["ribet", "else"],
+      ["ga bisa beli tiketnya", "fails"],
+      ["isi saldo gagal", "fails"]
+    ]
+  },
+  "subscription": {
+    "choices": [
+      {"key": "must_pay", "label": "having to pay to watch", "definition": "Tidak suka karena harus bayar atau berlangganan untuk menonton, atau minta gratis"},
+      {"key": "expensive", "label": "prices that are too high or keep rising", "definition": "Harga terlalu mahal atau naik"},
+      {"key": "extra", "label": "needing another package on top of the one they have", "definition": "Sudah punya paket, tetapi tayangan tertentu butuh paket lain atau tambahan"},
+      {"key": "free_tv", "label": "free TV channels or shows that now cost money", "definition": "Siaran TV, sinetron, atau pertandingan yang dulu gratis sekarang harus bayar"},
+      {"key": "choice", "label": "package choices that don't fit", "definition": "Minta pilihan paket lain, misalnya per pertandingan, mingguan, atau pembayaran berbeda"}
+    ],
+    "examples": [
+      ["apa apa bayar", "must_pay"],
+      ["nonton bola doang harus premium", "must_pay"],
+      ["harganya ga masuk akal", "expensive"],
+      ["udah punya paket kok liga inggris harus beli paket lain", "extra"],
+      ["dulu sinetronnya gratis sekarang dikunci", "free_tv"],
+      ["adain paket harian dong", "choice"],
+      ["paket tahunannya kok dihapus", "choice"],
+      ["bonus langganannya mana", "else"]
+    ]
+  },
+  "content": {
+    "choices": [
+      {"key": "titles", "label": "films, series or anime that are missing", "definition": "Film, serial, anime, atau drama tertentu tidak ada, atau pilihannya sedikit"},
+      {"key": "channels", "label": "TV channels that are missing or don't work", "definition": "Saluran TV seperti RCTI, GTV, atau Trans7 tidak ada, hilang, atau diganti siaran lain"},
+      {"key": "matches", "label": "matches or sports events that aren't shown", "definition": "Pertandingan atau acara olahraga tidak ditayangkan"},
+      {"key": "episodes", "label": "missing episodes, or only short clips", "definition": "Episode hilang, tidak lengkap, terlambat, atau hanya cuplikan"},
+      {"key": "abroad", "label": "shows that can't be watched from abroad", "definition": "Tidak bisa ditonton dari luar negeri atau di negara tertentu"},
+      {"key": "subtitles", "label": "subtitles or dubbing", "definition": "Subtitle atau sulih suara tidak ada, salah, atau mengganggu"}
+    ],
+    "examples": [
+      ["drakornya dikit", "titles"],
+      ["cari film warkop ga ketemu", "titles"],
+      ["siaran gtv diacak", "channels"],
+      ["motogp kok ga disiarin", "matches"],
+      ["udah bayar tapi laga timnas malah ga ada", "matches"],
+      ["episode 12 nya mana", "episodes"],
+      ["saya di taiwan ga bisa nonton", "abroad"],
+      ["teks indonesianya ngaco", "subtitles"],
+      ["acaranya ngebosenin", "else"],
+      ["pencariannya susah", "else"],
+      ["nonton siaran ulang aja harus langganan", "else"],
+      ["unduhannya hilang", "else"]
+    ]
+  },
+  "crash": {
+    "choices": [
+      {"key": "wont_open", "label": "an app that won't open or install", "definition": "Aplikasi tidak bisa dibuka, dipasang, atau hanya loading saat dibuka"},
+      {"key": "closes", "label": "an app that closes by itself", "definition": "Aplikasi keluar atau tertutup sendiri"},
+      {"key": "update", "label": "trouble that started after an update", "definition": "Masalah muncul setelah update, atau terlalu sering minta update"},
+      {"key": "errors", "label": "errors and bugs", "definition": "Sering error, bug, gangguan, atau perbaikan sistem"}
+    ],
+    "examples": [
+      ["ga mau kebuka", "wont_open"],
+      ["tiba tiba mental ke layar utama hp", "closes"],
+      ["disuruh perbarui terus", "update"],
+      ["habis diperbarui malah tambah parah", "update"],
+      ["eror mulu", "errors"],
+      ["banyak bugnya", "errors"],
+      ["filmnya yang udah diunduh hilang", "else"]
+    ]
+  },
+  "login": {
+    "choices": [
+      {"key": "code", "label": "codes that never arrive", "definition": "Kode OTP atau verifikasi tidak datang"},
+      {"key": "rejected", "label": "not being able to log in or sign up", "definition": "Tidak bisa masuk atau daftar, nomor atau email ditolak, lupa password"},
+      {"key": "logged_out", "label": "being logged out or asked to log in again and again", "definition": "Keluar akun sendiri atau terus diminta masuk lagi"},
+      {"key": "devices", "label": "limits on the number of devices", "definition": "Batas jumlah perangkat, atau akun dipakai orang lain"}
+    ],
+    "examples": [
+      ["otp ga masuk masuk", "code"],
+      ["nomor saya ditolak", "rejected"],
+      ["mau bikin akun gagal", "rejected"],
+      ["tiap buka harus masuk ulang", "logged_out"],
+      ["satu akun cuma bisa di satu hp", "devices"],
+      ["cara ganti nama profil gimana", "else"],
+      ["susah banget daftarnya", "rejected"],
+      ["satu keluarga harus beli sendiri sendiri tiap hp", "devices"]
+    ]
+  },
+  "tv_casting": {
+    "choices": [
+      {"key": "tv_bad", "label": "the app working badly on their TV", "definition": "Di TV aplikasinya lemot, error, macet, atau tampilannya salah"},
+      {"key": "tv_missing", "label": "the app not opening or not being available on their TV", "definition": "Aplikasi tidak tersedia, tidak bisa dibuka, atau tidak bisa masuk di TV"},
+      {"key": "cast", "label": "connecting a phone to the TV", "definition": "Tidak bisa menyambungkan HP ke TV, Chromecast, atau berbagi layar"}
+    ],
+    "examples": [
+      ["di tv gambarnya kegedean", "tv_bad"],
+      ["di android tv sering mental", "tv_bad"],
+      ["ga bisa dibuka di tv samsung", "tv_missing"],
+      ["paketnya ga berlaku di tv", "tv_missing"],
+      ["mau sambungin hp ke tv gagal", "cast"],
+      ["tombol cast ga muncul", "cast"],
+      ["ga bisa di laptop", "else"],
+      ["ga bisa layar penuh di hp", "else"],
+      ["di malaysia ga bisa dipakai", "else"],
+      ["kenapa ada tombol aneh di tv", "else"]
+    ]
+  },
+  "other": {
+    "choices": [
+      {"key": "no_reason", "label": "no reason given", "definition": "Hanya marah, menghina, atau kecewa tanpa alasan jelas"},
+      {"key": "service", "label": "customer service that doesn't help", "definition": "Layanan pelanggan lambat, tidak membalas, atau tidak membantu"},
+      {"key": "downloads", "label": "downloads that fail or are limited", "definition": "Unduhan gagal, hilang, dibatasi, atau tidak bisa disimpan ke galeri"},
+      {"key": "data", "label": "using too much mobile data", "definition": "Boros kuota atau memenuhi memori"},
+      {"key": "features", "label": "missing or changed features", "definition": "Fitur atau tampilan hilang, berubah, membingungkan, atau tidak bisa rekam layar"}
+    ],
+    "examples": [
+      ["aplikasi busuk", "no_reason"],
+      ["ga suka", "no_reason"],
+      ["cs nya ga pernah bales", "service"],
+      ["unduhan gagal terus", "downloads"],
+      ["kuota cepat habis", "data"],
+      ["ga bisa kirim komentar", "features"],
+      ["akun saya diblokir", "else"]
+    ]
+  }
+}

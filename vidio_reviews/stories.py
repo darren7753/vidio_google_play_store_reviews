@@ -61,6 +61,7 @@ HIDDEN = {
     # "Open BO" is the title of a Vidio series, not adult ads.
     ("Daily", "2023-02-22"), ("Weekly", "2023-02-20"),
 }  # fmt: skip
+SLANG = r"\b([a-z]{3,}2|patah|jelek|pulsa|langganan|paket|saldo|lemot|gratis|iklan|nonton|bayar|siaran)\b"  # left in Indonesian by mistake
 # Capitalized words that are fine without being in the reviews, and translations.
 KNOWN = {"vidio", "google", "play", "store", "indonesian", "indonesia", "english", "tv", "app", "ads", "i", "wifi", "wi-fi"}
 SAME = {
@@ -117,6 +118,8 @@ def problem(text: str, sources: list[str]) -> str | None:
         return "nothing"
     if not 40 <= len(text) <= 500:
         return f"length {len(text)}"
+    if slang := re.search(SLANG, text):
+        return f"not translated: {slang.group()}"
     lowered = [" ".join(s.casefold().split()) for s in sources]
     # Numbers are only fine inside a name the reviews use, such as Trans7 or Byon Combat 3.
     for number in re.finditer(r"([A-Za-z]+)[ -]?\d+", text):

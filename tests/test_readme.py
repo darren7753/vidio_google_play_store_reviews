@@ -7,7 +7,7 @@ from scripts import update_readme as r
 from vidio_reviews import summaries
 from vidio_reviews.periods import Period, all_periods
 
-from test_summaries import GOOD, PERIODS, frame
+from test_summaries import DETAILS, GOOD, PERIODS, REVIEWS, frame
 
 
 def test_every_part_is_in_the_readme():
@@ -50,7 +50,7 @@ def test_every_view_shows_its_latest_period():
     found = summaries.answers(df, all_periods("Weekly", end), PERIODS[-1])
     done = pd.DataFrame(
         [{"grain": "Weekly", "start": pd.Timestamp(PERIODS[-1].start), "facts": summaries.fingerprint(found), "words": "[]",
-          "text": "\n".join(GOOD), "writer": summaries.WRITER}]
+          "text": "\n".join(GOOD), "details": DETAILS, "writer": summaries.WRITER}]
     )  # fmt: skip
     block = r.summary_block(df, done, end)
     assert [line.split(":")[0] for line in block.split("\n") if line.startswith("<summary>")] == [
@@ -61,4 +61,6 @@ def test_every_view_shows_its_latest_period():
     assert "<b>Monthly: Dec 2026, so far</b>" in block and "the same days of Nov 2026" in block
     weekly = block.split("<b>Weekly")[1].split("<b>Monthly")[0]
     assert "**80.00%**" in weekly and r.BY_CODE not in weekly  # Sahabat-AI's text
+    assert f"- **Buffering & playback** (60.00%, up 50.00 pp): mostly buffering, freezing or lag (40.00%, up 40.00 pp); also a black screen or missing sound (15.56%).<br/><em>“{REVIEWS[0]}”</em>" in weekly
+    assert "- **The rest:** Ads (20.00%, down 20.00 pp), too many ads." in weekly
     assert block.count(r.BY_CODE) == 4 and block.endswith(r.NOTE)

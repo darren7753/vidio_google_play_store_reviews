@@ -1,11 +1,11 @@
 [
-  {"key": "login", "label": "Login & OTP", "definition": "Masuk atau daftar akun, kode OTP, lupa password, verifikasi, batas jumlah perangkat"},
-  {"key": "payment", "label": "Payment & access", "definition": "Uang, saldo, atau pulsa terpotong; pembayaran gagal; perpanjangan otomatis tanpa izin; refund; paket yang sudah dibeli tidak aktif, tidak terbaca, atau tetap tidak bisa dipakai menonton"},
-  {"key": "subscription", "label": "Subscription & price", "definition": "Harga mahal; keberatan karena harus berlangganan atau membayar; perlu paket tambahan untuk tayangan tertentu; isi atau batasan paket"},
+  {"key": "login", "label": "Login & OTP", "definition": "Masuk atau daftar akun, nomor HP atau email, kode OTP, lupa password, verifikasi, batas jumlah perangkat"},
+  {"key": "payment", "label": "Payment & access", "definition": "Sudah bayar atau punya paket tetapi paket tidak aktif atau tidak bisa dipakai menonton; uang, saldo, atau pulsa terpotong; pembayaran atau pembelian paket gagal; perpanjangan otomatis; refund"},
+  {"key": "subscription", "label": "Subscription & price", "definition": "Keberatan harus bayar atau berlangganan, harga mahal, minta gratis, pilihan atau isi paket; juga jika yang ingin ditonton adalah bola, sinetron, atau siaran TV"},
   {"key": "ads", "label": "Ads", "definition": "Iklan terlalu banyak, terlalu lama, atau tetap muncul padahal sudah berlangganan"},
-  {"key": "playback", "label": "Buffering & playback", "definition": "Buffering, lemot, patah-patah, video tidak bisa diputar, kualitas gambar atau suara buruk"},
+  {"key": "playback", "label": "Buffering & playback", "definition": "Saat menonton: buffering, lemot, patah-patah, macet, video tidak bisa diputar, kualitas gambar atau suara buruk"},
   {"key": "crash", "label": "Crashes & app errors", "definition": "Aplikasi error, keluar sendiri, tidak bisa dibuka, layar hitam, masalah setelah update"},
   {"key": "tv_casting", "label": "TV & casting", "definition": "Memakai aplikasi di perangkat smart TV, Android TV, atau Chromecast; bukan tentang siaran atau saluran TV"},
-  {"key": "content", "label": "Content", "definition": "Ketersediaan film, serial, siaran TV, atau pertandingan; episode hilang; subtitle; permintaan tayangan"},
+  {"key": "content", "label": "Content", "definition": "Film, serial, siaran TV, atau pertandingan yang tidak ada, hilang, kurang lengkap, diminta, atau dipuji; subtitle"},
   {"key": "other", "label": "Other", "definition": "Pujian atau hinaan umum tanpa alasan jelas, layanan pelanggan, atau hal lain"}
 ]

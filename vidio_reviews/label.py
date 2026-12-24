@@ -50,46 +50,132 @@ BUILDS = {
 }
 
 TOPICS = json.loads((HERE / "topics.json").read_text(encoding="utf-8"))
-SENTIMENTS = [
-    {"key": "positive", "definition": "Penulis puas atau memuji"},
-    {"key": "neutral", "definition": "Pertanyaan, saran, atau campuran pujian dan keluhan yang seimbang"},
-    {"key": "negative", "definition": "Penulis kecewa, marah, atau mengeluh"},
-    # "Vidio", a name or random letters. Without its own choice, the model calls these negative.
-    {"key": "none", "definition": "Teks tidak menyampaikan pendapat apa pun tentang aplikasi", "means": "neutral"},
+# Choices the model needs but nobody else sees. Each is saved as the one it `means`: without a place of
+# their own, downloads went to Buffering, "Vidio" to negative, and "bagus tapi banyak iklan" anywhere.
+UNNAMED_TOPICS = [
+    {"key": "feature", "definition": "Fitur aplikasi: mengunduh (download), menyimpan ke galeri, rekam layar, kecepatan video, komentar, atau boros kuota", "means": "other", "label": "Features & downloads"},
+    {"key": "unclear", "definition": "Huruf acak, tidak bisa dimengerti, atau tidak tentang aplikasi Vidio", "means": "other", "label": "Unclear"},
 ]
+SENTIMENTS = [
+    {"key": "negative", "definition": "Mengeluh, kecewa, marah, menyindir, atau melaporkan masalah, tanpa pujian; termasuk keluhan yang ditulis sebagai pertanyaan atau permintaan"},
+    {"key": "positive", "definition": "Hanya memuji, puas, atau berterima kasih, termasuk pujian singkat atau salah ketik (\"ok\", \"mantep\") dan menyebut kelebihan aplikasi"},
+    {"key": "question", "definition": "Bertanya, berharap, memberi saran, atau minta tambahan tayangan, paket, atau fitur, tanpa keluhan", "means": "neutral"},
+    {"key": "mixed", "definition": "Memuji, tetapi juga menyebut kekurangan, masalah, atau permintaan perbaikan", "means": "neutral"},
+    {"key": "none", "definition": "Tidak ada pendapat tentang aplikasi, misalnya hanya nama, salam, atau huruf acak", "means": "neutral"},
+]
+# Made up for this, so none of them is a review the labels are tested on (except "mantul", a common word).
+TOPIC_EXAMPLES = [
+    ("aplikasi ga jelas", "other"),
+    ("mantul", "other"),
+    ("hdjsk jdhs kks", "unclear"),
+    ("nyedot kuota", "feature"),
+    ("kok ga bisa download ke galeri", "feature"),
+    ("udah langganan masih ada iklan", "ads"),
+    ("suka banget drakornya", "content"),
+    ("channel trans7 kok hilang", "content"),
+    ("bisa nonton f1 ga di sini?", "content"),
+    ("semoga ada liga jepang", "content"),
+    ("di android tv saya aplikasinya ga muncul", "tv_casting"),
+    ("habis update malah ga bisa dibuka", "crash"),
+    ("error terus", "crash"),
+    ("lagi seru nonton malah muter2 terus", "playback"),
+    ("bikin gratis dong semua sinetronnya", "subscription"),
+    ("masa nonton bola aja disuruh bayar", "subscription"),
+    ("gimana cara beli paketnya?", "payment"),
+    ("refund uang saya dong", "payment"),
+    ("mau langganan tapi pembayarannya error", "payment"),
+    ("udah beli paket sebulan kok liga inggris tetap ga bisa ditonton", "payment"),
+    ("nomor hp saya ga bisa dipakai daftar", "login"),
+]
+SENTIMENT_EXAMPLES = [
+    ("budi santoso", "none"),
+    ("hdjsk jdhs kks", "none"),
+    ("baru coba, nanti kalau bagus saya tambah bintangnya", "question"),
+    ("ini gratis atau bayar?", "question"),
+    ("semoga nanti ada liga jepang 😞", "question"),
+    ("tolong tambah film korea ya min!!", "question"),
+    ("tolong iklannya jgn lama2", "negative"),
+    ("gajelas", "negative"),
+    ("masa nonton bola aja disuruh bayar", "negative"),
+    ("untung bgt ya, bayar langganan dapet bonus iklan 😂", "negative"),
+    ("maaf mau tanya, kenapa udah bayar tapi blm bisa nonton?", "negative"),
+    ("keren sih, tapi nonton bola harus bayar 😭", "mixed"),
+    ("aplikasinya keren, cuma iklannya tolong dikurangi", "mixed"),
+    ("saya suka tapi sering macet", "mixed"),
+    ("filmnya lengkap, cocok buat keluarga", "positive"),
+    ("bisa nonton siaran ulang bola", "positive"),
+    ("oke lah", "positive"),
+    ("mantebb jiwa", "positive"),
+]
+# With the topic that was already chosen. Without these, missing TV channels also counted as "TV & casting".
+EXTRA_EXAMPLES = [
+    ("siaran rcti diacak terus", "content", "none"),
+    ("tambahin channel tv dong", "content", "none"),
+    ("iklannya banyak, nontonnya juga sering macet", "ads", "playback"),
+    ("udah bayar tapi ga bisa dipakai di smart tv", "payment", "tv_casting"),
+    ("filmnya ga bisa diputar, error terus", "playback", "none"),
+    ("adain paket liga inggris dong", "subscription", "none"),
+    ("lag banget", "playback", "none"),
+    ("aplikasinya ga kebuka di tv samsung", "tv_casting", "none"),
+    ("harganya naik terus, film barunya juga dikit", "subscription", "content"),
+    ("aplikasinya eror mulu, ga bisa nonton", "crash", "none"),
+    ("iklannya panjang banget, langganannya mahal lagi", "ads", "subscription"),
+    ("otp ga masuk, eh saldo malah kepotong", "login", "payment"),
+]
+# What exactly is wrong, asked only about negative reviews. The choices depend on the topic.
+DETAILS = json.loads((HERE / "details.json").read_text(encoding="utf-8"))
+ELSE = {"key": "else", "definition": "Keluhan lain, misalnya tentang unduhan, kuota, layar penuh, atau gangguan yang tidak dijelaskan"}
 NONE = {"key": "none", "definition": "Tidak ada topik lain yang disebut dengan jelas"}
+# The order matters a little, so this is the one that did best in the test.
+TOPIC_CHOICES = [*TOPICS[5:8], *UNNAMED_TOPICS, TOPICS[8], *TOPICS[:5]]
 QUESTIONS = {
-    "topic": ("Pilih SATU topik yang menjadi masalah atau pesan utama ulasan ini.", TOPICS),
-    "sentiment": ("Pilih sentimen ulasan ini berdasarkan isi teksnya.", SENTIMENTS),
+    "topic": ("Pilih SATU topik yang menjadi masalah atau pesan utama ulasan ini.", TOPIC_CHOICES, TOPIC_EXAMPLES),
+    "sentiment": ("Pilih sentimen ulasan ini berdasarkan isi teksnya.", SENTIMENTS, SENTIMENT_EXAMPLES),
     "extra": (
         "Topik utama ulasan ini sudah dipilih. Pilih satu topik LAIN yang juga disebut dengan jelas "
         "dalam ulasan, atau pilih bahwa tidak ada topik lain.",
         [*TOPICS, NONE],
+        [(text, answer, chosen) for text, chosen, answer in EXTRA_EXAMPLES],
     ),
+} | {
+    f"detail:{t['key']}": (
+        f"Ulasan ini mengeluh tentang {t['label']}. Pilih SATU keluhan yang paling sesuai dengan isi ulasan.",
+        [*DETAILS[t["key"]]["choices"], ELSE],
+        DETAILS[t["key"]]["examples"],
+    )
+    for t in TOPICS
 }
+KINDS = ("topic", "sentiment", "extra", "detail")  # each keeps its own slots, so its instructions stay cached
 
 SINCE = "2022-12-31 17:00"  # UTC, so midnight on 1 January 2023 in Jakarta
 MAX_EXTRA = 2  # topics besides the main one
-MIN_EXTRA_CONF = 0.7  # below this, extra topics are often wrong
+MIN_EXTRA_CONF = 0.8  # below this, extra topics are often wrong
 # Defined as opposites (paid but it doesn't work, or unhappy about paying), so
 # tagging both is nearly always a mistake.
 OPPOSITE = {"payment": "subscription", "subscription": "payment"}
 CONTEXT = 1536  # tokens per slot
 LABEL_COLUMNS = [
     "review_id", "content_hash", "labeler", "topic", "topic_conf", "sentiment", "sentiment_conf",
-    "topic2", "topic2_conf", "topic3", "topic3_conf",
+    "topic2", "topic2_conf", "topic3", "topic3_conf", "detail", "detail_conf",
 ]  # fmt: skip
 
 
 def build_prompt(question: str, review: str, chosen: tuple[str, ...] = ()) -> str:
     """The review comes last so everything before it is computed only once."""
-    ask, options = QUESTIONS[question]
+    ask, options, examples = QUESTIONS[question]
+    letters = dict(zip((o["key"] for o in options), string.ascii_uppercase))
     choices = "\n".join(
-        f"{letter}. {o.get('label', o['key'])}: {o['definition']}"
+        f"{letter}. {o['definition'] if question.startswith('detail') else o.get('label', o['key']) + ': ' + o['definition']}"
         for letter, o in zip(string.ascii_uppercase, options)
     )
-    names = ", ".join(t["label"] for t in TOPICS if t["key"] in chosen)
-    already = f"\n\nTopik yang sudah dipilih: {names}" if chosen else ""
+    names = {t["key"]: t["label"] for t in TOPICS}
+    shown = "\n".join(
+        f'"{text}"' + "".join(f" (sudah dipilih: {names[c]})" for c in before) + f" -> {letters[answer]}"
+        for text, answer, *before in examples
+    )
+    choices += f"\n\nContoh:\n{shown}" if examples else ""
+    listed = ", ".join(t["label"] for t in TOPICS if t["key"] in chosen)
+    already = f"\n\nTopik yang sudah dipilih: {listed}" if chosen else ""
     # llama.cpp adds the start-of-text token itself.
     return (
         "<start_of_turn>user\n"
@@ -110,18 +196,20 @@ def content_hash(text: str) -> str:
 
 
 def pick(question: str, top_logprobs: list[dict], exclude: tuple[str, ...] = ()) -> tuple[str, float]:
-    """Best option and its share of the probability among the valid letters.
+    """Best answer and its share of the probability among the valid letters.
 
-    An option that `means` another one is saved as that one, and their shares are added up.
+    Options that `mean` the same count together.
     """
-    options = QUESTIONS[question][1]
-    letters = [c for c, o in zip(string.ascii_uppercase, options) if o["key"] not in exclude]
-    probs = {t["token"]: math.exp(t["logprob"]) for t in top_logprobs if t["token"] in letters}
-    if not probs:
+    probs = {t["token"]: math.exp(t["logprob"]) for t in top_logprobs}
+    shares: dict[str, float] = {}
+    for letter, option in zip(string.ascii_uppercase, QUESTIONS[question][1]):
+        if option["key"] not in exclude and letter in probs:
+            answer = option.get("means", option["key"])
+            shares[answer] = shares.get(answer, 0.0) + probs[letter]
+    if not shares:
         raise ValueError(f"no valid answer among {[t['token'] for t in top_logprobs[:5]]}")
-    means = {c: o.get("means", o["key"]) for c, o in zip(string.ascii_uppercase, options)}
-    best = means[max(probs, key=probs.get)]
-    return best, round(sum(p for c, p in probs.items() if means[c] == best) / sum(probs.values()), 4)
+    best = max(shares, key=shares.get)
+    return best, round(shares[best] / sum(shares.values()), 4)
 
 
 def download(url: str, sha256: str) -> Path:
@@ -157,11 +245,10 @@ class Labeler:
         self.build = build or default_build()
         self.model = model or MODEL
         self.url = f"http://127.0.0.1:{port}"
-        # Each question keeps its own slots, so its instructions stay cached.
         self.workers = 1 if self.build == "cpu" else 4
         self.port = port
         self.context = context
-        self.slots = slots or self.workers * len(QUESTIONS)
+        self.slots = slots or self.workers * len(KINDS)
 
     def __enter__(self):
         folder = CACHE / f"llama-b13559-{self.build}"
@@ -227,7 +314,7 @@ class Labeler:
             "temperature": 0,
             "n_probs": 50,
             "cache_prompt": True,
-            "id_slot": list(QUESTIONS).index(question) * self.workers + worker,
+            "id_slot": KINDS.index(question.split(":")[0]) * self.workers + worker,
         }
         answer = self.complete(body)
         # "Other" means no clear topic, so it can never be an extra one.
@@ -244,21 +331,20 @@ class Labeler:
                 break
             extras.append(extra)
         extras += [(None, None)] * (MAX_EXTRA - len(extras))
-        return (*topic, *sentiment, *(value for extra in extras for value in extra))
+        detail = self._ask(f"detail:{topic[0]}", review, worker) if sentiment[0] == "negative" else (None, None)
+        return (*topic, *sentiment, *(value for extra in extras for value in extra), *detail)
 
     def label(self, reviews: pd.DataFrame) -> pd.DataFrame:
-        """Label a frame with `review_id` and `content`."""
-        rows = list(zip(reviews["review_id"], reviews["content"]))
+        """Label a frame with `review_id` and `content`. The same text is only read once."""
+        texts = list(dict.fromkeys(reviews["content"]))
 
         def run(worker: int) -> list[tuple]:
-            return [
-                (rid, content_hash(text), LABELER, *self._label_one(text, worker))
-                for rid, text in rows[worker :: self.workers]
-            ]
+            return [(text, self._label_one(text, worker)) for text in texts[worker :: self.workers]]
 
         with ThreadPoolExecutor(self.workers) as pool:
-            parts = list(pool.map(run, range(self.workers)))
-        return pd.DataFrame([row for part in parts for row in part], columns=LABEL_COLUMNS)
+            found = dict(row for part in pool.map(run, range(self.workers)) for row in part)
+        rows = [(i, content_hash(text), LABELER, *found[text]) for i, text in zip(reviews["review_id"], reviews["content"])]
+        return pd.DataFrame(rows, columns=LABEL_COLUMNS)
 
 
 def eligible(reviews: pd.DataFrame) -> pd.DataFrame:

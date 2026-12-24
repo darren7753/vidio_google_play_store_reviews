@@ -57,3 +57,9 @@ def test_pending_skips_done_old_and_unfinished_periods(tmp_path):
     left = stories.pending(reviews(), store.load_stories(tmp_path), end)
     assert [p.grain for p, _ in left] == ["Daily"]
     assert stories.pending(reviews(), none, date(2026, 12, 19)) == []
+
+
+@pytest.mark.parametrize("word", ["patah2", "patah-patah", "pulsa"])
+def test_indonesian_words_are_not_left_in(word):
+    text = f"People were unhappy that the Persija match was {word} all the time."
+    assert stories.problem(text, [*SOURCES, f"nonton bola {word}"]).startswith("not translated")

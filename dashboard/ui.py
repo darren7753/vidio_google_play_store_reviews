@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard import data
+from vidio_reviews import summaries
 
 REPO = "https://github.com/darren7753/vidio_google_play_store_reviews"
 # Names and roles as given on the model card.
@@ -124,16 +125,46 @@ def headline(c: data.Comparison) -> str:
     return f"{icon} {text}"
 
 
+def said(shown: summaries.Shown) -> str:
+    """The last question: what exactly people complained about, biggest first."""
+    if not (shown.points or shown.rest):
+        return f"- **{summaries.QUESTIONS[-1]}** Nobody complained in this period."
+    lines = [f"- **{summaries.QUESTIONS[-1]}** Biggest complaint first, as a share of all reviews:"]
+    for point in shown.points:
+        if point.rate is None:
+            lines.append(f"    - **{point.label}:** {plain(point.text)}")
+            continue
+        exactly = summaries.exactly(point, _share)
+        lines.append(f"    - **{point.label}** {_share(point.rate)}" + (f": {exactly}." if exactly else ""))
+        if point.quote:
+            lines.append(f"\n        :gray[*“{plain(point.quote)}”*]\n")
+    if shown.rest:
+        rest = [f"{p.label} {_share(p.rate)}" + (f", {e}" if (e := summaries.exactly(p, _share, 1)) else "") for p in shown.rest]
+        lines.append(f"    - **{'The rest' if shown.points else 'All complaints'}:** {'; '.join(rest)}.")
+    return "\n".join(lines)
+
+
+def _share(rate: data.Rate, with_change: bool = True) -> str:
+    change = summaries.moved(rate) if with_change else ""
+    color = "red" if change.startswith("up") else "green" if change.startswith("down") else "gray"
+    return f"{rate.now:.2f}%" + (f" :{color}[{change}]" if change else "")
+
+
+def plain(text: str) -> str:
+    """Reviews can hold characters that Markdown would read as formatting."""
+    return re.sub(r"([\\`*_$<>\[\]:~#|])", r"\\\1", text)
+
+
 def verdict_card(reviews: pd.DataFrame, view: data.View, c: data.Comparison) -> None:
     shown = data.summary_of(reviews, view, data.data_version())
     with st.container(border=True):
         st.subheader(headline(c), anchor=False)
-        st.markdown("\n".join(f"- **{question}** {highlight(answer)}" for question, answer in shown.answers))
+        st.markdown("\n".join(f"- **{question}** {highlight(answer)}" for question, answer in shown.answers) + "\n" + said(shown))
         with st.container(horizontal=True, vertical_alignment="center", gap="small"):
             if shown.by_ai:
                 st.caption(
                     ":material/auto_awesome: Written by Sahabat-AI, so it can make mistakes. Its numbers are checked "
-                    "against the data. The rest is what reviewers said, not proven facts."
+                    "against the data, and the quotes are real reviews. The rest is what reviewers said, not proven facts."
                 )
             if shown.words and st.button(
                 f"Read reviews about {shown.words[0][0]}", icon=":material/arrow_forward:", type="tertiary"
@@ -181,6 +212,8 @@ def review_drawer(review: dict) -> None:
         with st.container(horizontal=True, gap="small"):
             st.badge(data.SENTIMENTS[review["sentiment"]], color=SENTIMENT_COLORS[review["sentiment"]])
             st.badge(data.TOPIC_LABELS[review["topic"]], color="gray")
+            if (exact := data.DETAIL_LABELS.get((review["topic"], review["detail"]))) and review["sentiment"] == "negative":
+                st.badge(exact, color="gray")
             for key in ("topic2", "topic3"):
                 if isinstance(review[key], str):
                     st.badge(f"also {data.TOPIC_LABELS[review[key]]}", color="gray")
@@ -226,7 +259,7 @@ def about() -> None:
             "Written reviews of the Vidio app on the Google Play Store in Indonesia. People who only leave stars aren't "
             "included, which is why the average here is much lower than the store rating.\n\n"
             "**Who labels the reviews**\n\n"
-            f"{CREDIT} It picks the sentiment, one main topic and up to two others for every review since 2023. "
+            f"{CREDIT} For every review since 2023, it picks the sentiment, one main topic, up to two others and, if it's negative, what exactly is wrong. "
             "It makes mistakes, so read the totals as a guide and check the reviews themselves.\n\n"
             "**Reading the changes**\n\n"
             "**pp** means percentage points: from 10% to 12% is +2 pp. Green is good and red is bad. Numbers always "

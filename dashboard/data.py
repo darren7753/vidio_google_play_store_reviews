@@ -13,6 +13,7 @@ import streamlit as st
 
 from vidio_reviews import periods, store, summaries
 from vidio_reviews.metrics import (  # noqa: F401  the pages use these through this module
+    DETAIL_LABELS,
     TOPIC_LABELS,
     TOPICS,
     Comparison,
@@ -106,7 +107,7 @@ def load_reviews(version: str, end: date) -> pd.DataFrame:
             r.replied_at is not null as replied,
             case when r.replied_at >= r.created_at
                  then date_diff('second', r.created_at, r.replied_at) / 3600 end as reply_hours,
-            l.topic, l.topic_conf, l.topic2, l.topic3, l.sentiment, l.sentiment_conf
+            l.topic, l.topic_conf, l.topic2, l.topic3, l.detail, l.sentiment, l.sentiment_conf
         from read_parquet($reviews) r
         left join read_parquet($labels) l using (review_id)
         where cast(r.created_at + interval 7 hour as date) between $start and $end

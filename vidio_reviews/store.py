@@ -34,12 +34,15 @@ LABEL_TYPES = {
     "topic2_conf": "float32",
     "topic3": "string",
     "topic3_conf": "float32",
+    "detail": "string",  # what exactly is wrong, for negative reviews only (see details.json)
+    "detail_conf": "float32",
 }
 
 # `words` is JSON: [[word, mentions, usual], ...]. `text` is empty when no text passed the checks.
 STORY_COLUMNS = ["grain", "start", "words", "mentions", "text", "writer"]
 # `facts` is a fingerprint of the numbers the text was written for.
-SUMMARY_COLUMNS = ["grain", "start", "facts", "words", "text", "writer"]
+# `details` is JSON: what people said about each main complaint, and a review to quote.
+SUMMARY_COLUMNS = ["grain", "start", "facts", "words", "text", "details", "writer"]
 
 
 def conform(df: pd.DataFrame, types: dict[str, str] = REVIEW_TYPES) -> pd.DataFrame:
@@ -141,7 +144,7 @@ def load_summaries(data_dir: Path = DATA_DIR) -> pd.DataFrame:
     path = data_dir / "summaries.parquet"
     if not path.exists():
         return pd.DataFrame(columns=SUMMARY_COLUMNS).astype({"start": "datetime64[us]"})
-    return pd.read_parquet(path)
+    return pd.read_parquet(path).reindex(columns=SUMMARY_COLUMNS)
 
 
 def save_summaries(new: pd.DataFrame, data_dir: Path = DATA_DIR) -> int:

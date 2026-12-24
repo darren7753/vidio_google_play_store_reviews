@@ -21,8 +21,8 @@ GRAINS = ("Daily", "Weekly", "Monthly", "Quarterly", "Yearly")  # in the dashboa
 OPEN = "Weekly"  # the dashboard's default; the others start folded, since a README can't have tabs
 NOTE = (
     "> [!NOTE]\n"
-    "> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data; the rest is "
-    "what reviewers said, not proven facts. A period that isn't over yet is marked *so far* and compared with "
+    "> Written by Sahabat-AI, so it can make mistakes. Its numbers are checked against the data, and the quotes "
+    "are real reviews; the rest is what reviewers said, not proven facts. A period that isn't over yet is marked *so far* and compared with "
     "the same days of the one before. Rewritten every night. "
     f"[The dashboard]({DASHBOARD}) has every period since 2023."
 )
@@ -65,6 +65,30 @@ def highlight(text: str) -> str:
     return text
 
 
+def points(shown: summaries.Shown) -> list[str]:
+    """What exactly people complained about, biggest first, as nested bullets."""
+    if not (shown.points or shown.rest):
+        return []
+
+    def share(rate: metrics.Rate, with_change: bool = True) -> str:
+        change = summaries.moved(rate) if with_change else ""
+        return f"{rate.now:.2f}%" + (f", {change}" if change else "")
+
+    lines = [f"- **{summaries.QUESTIONS[-1]}** Biggest complaint first, as a share of all reviews:"]
+    for point in shown.points:
+        if point.rate is None:
+            lines.append(f"  - **{point.label}:** {markdown_safe(point.text)}")
+            continue
+        exactly = summaries.exactly(point, share)
+        lines.append(f"  - **{point.label}** ({share(point.rate)})" + (f": {exactly}." if exactly else ""))
+        if point.quote:
+            lines[-1] += f"<br/><em>“{markdown_safe(point.quote)}”</em>"
+    if shown.rest:
+        rest = [f"{p.label} ({share(p.rate)})" + (f", {e}" if (e := summaries.exactly(p, share, 1)) else "") for p in shown.rest]
+        lines.append(f"  - **{'The rest' if shown.points else 'All complaints'}:** {'; '.join(rest)}.")
+    return lines
+
+
 def summary_block(df: pd.DataFrame, done: pd.DataFrame, end: date) -> str:
     """The latest day, week, month, quarter and year, finished or not, as the dashboard opens on them."""
     parts = []
@@ -74,6 +98,7 @@ def summary_block(df: pd.DataFrame, done: pd.DataFrame, end: date) -> str:
         shown = summaries.show(done, df, periods, latest)
         lines = [f"<details{' open' if grain == OPEN else ''}>", f"<summary>{title(latest, compared_with(periods, latest))}</summary>", ""]
         lines += [f"- **{question}** {highlight(markdown_safe(answer))}" for question, answer in shown.answers]
+        lines += points(shown)
         if not shown.by_ai:
             lines += ["", BY_CODE]
         lines += ["", "</details>"]

@@ -16,13 +16,18 @@ import pandas as pd
 from vidio_reviews.periods import FIRST_LABELED_DAY, Period
 
 TOPICS = {t["key"]: t for t in json.loads((Path(__file__).parent / "topics.json").read_text("utf-8"))}
+DETAIL_LABELS = {
+    (topic, d["key"]): d["label"]
+    for topic, details in json.loads((Path(__file__).parent / "details.json").read_text("utf-8")).items()
+    for d in details["choices"]
+}
 TOPIC_LABELS = {key: t["label"] for key, t in TOPICS.items()}
 
 
 def frame(reviews: pd.DataFrame, labels: pd.DataFrame) -> pd.DataFrame:
     """Reviews with their Jakarta day and labels, as the dashboard loads them."""
     day = (reviews["created_at"] + pd.Timedelta(hours=7)).dt.normalize()
-    named = labels[["review_id", "topic", "topic2", "topic3", "sentiment"]]
+    named = labels[["review_id", "topic", "topic2", "topic3", "sentiment", "detail"]]
     return reviews.assign(day=day, content=reviews["content"].fillna("")).merge(named, on="review_id", how="left")
 
 
@@ -124,6 +129,7 @@ class Comparison:
     negative: Rate
     topics: tuple[Rate, ...]  # biggest first; they add up to `negative`
     unusual: pd.DataFrame
+    details: dict[str, tuple[Rate, ...]]  # what exactly is wrong per topic, biggest first; they add up to the topic
 
     @property
     def verdict(self) -> str:
@@ -163,6 +169,11 @@ def compare_groups(
     total, total_before = int(current["sentiment"].notna().sum()), int(earlier["sentiment"].notna().sum())
     counts, counts_before = topic_counts(bad, False), topic_counts(bad_before, False)
     topics = [_rate(t, int(counts[t]), total, int(counts_before[t]), total_before) for t in TOPICS]
+    exact, exact_before = (b.groupby(["topic", "detail"]).size() for b in (bad, bad_before))
+    details = {t: [] for t in TOPICS}
+    for topic, detail in DETAIL_LABELS:
+        if count := int(exact.get((topic, detail), 0)):
+            details[topic].append(_rate(detail, count, total, int(exact_before.get((topic, detail), 0)), total_before))
     return Comparison(
         period=now,
         before=before,
@@ -174,6 +185,7 @@ def compare_groups(
         negative=_rate("negative", len(bad), total, len(bad_before), total_before),
         topics=tuple(sorted(topics, key=lambda t: -t.count)),
         unusual=unusual,
+        details={t: tuple(sorted(found, key=lambda d: -d.count)) for t, found in details.items()},
     )
 
 
@@ -211,7 +223,8 @@ def overall(c: Comparison) -> Fact:
         up = c.negative.change > 0
         numbers += [Number(was, "negative", past=True), Number(change, "other", up)]
         moved = f"{'up' if up else 'down'} {change} pp from {was}% {c.before.when}"
-        text = f"{share}% of reviews were negative, {moved}."
+        verdict = {"better": "Better", "worse": "Worse", "same": "No clear change"}[c.verdict]
+        text = f"{verdict}: {share}% of reviews were negative, {moved}."
         if not c.negative.clear:
             text += f" With {c.reviews:,} reviews, that is within the normal ups and downs."
             numbers.append(Number(f"{c.reviews:,}", "other"))
@@ -246,7 +259,10 @@ def trend_fact(rate: Rate | None, grain: str) -> Fact:
     if rate.clear:
         text = f"Yes, negative reviews are {'rising' if up else 'falling'}: {now}% over the last {few} {unit}, {'up' if up else 'down'} {change} pp from {was}% in the {few} before."
         return Fact(text, (Number(now, "negative"), Number(was, "negative"), Number(change, "other", up)))
-    text = f"No, negative reviews are steady: {now}% over the last {few} {unit}, and {was}% in the {few} before."
+    if abs(rate.change) < SMALLEST:
+        text = f"No, negative reviews are steady: {now}% over the last {few} {unit}, and {was}% in the {few} before."
+    else:
+        text = f"No clear trend: {now}% of reviews were negative over the last {few} {unit}, and {was}% in the {few} before. That could be chance."
     return Fact(text, (Number(now, "negative"), Number(was, "negative")))
 
 

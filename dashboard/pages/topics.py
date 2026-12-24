@@ -71,6 +71,27 @@ with left:
             f"{name} as a share of all reviews, {topic.now:.2f}% in {view.now.title}.",
         )
 with right:
+    box, _ = ui.card("What exactly goes wrong?", f"Share of all reviews, {view.now.title}")
+    with box:
+        parts = c.details[topic.name]
+        if not parts:
+            st.info("These reviews don't say what exactly goes wrong.")
+        else:
+            names = [data.DETAIL_LABELS[topic.name, p.name] for p in parts]
+            exact = pd.Series([p.now for p in parts], index=[n[0].upper() + n[1:] for n in names])
+            ui.chart(charts.bars(exact, "Share", number="%.2f%%"), f"Most common: {names[0]}, {parts[0].now:.2f}% of all reviews.")
+
+left, right = st.columns([3, 2])
+with left:
+    box, controls = ui.card("What are people saying?", "The reviews other people found most helpful")
+    if topic.count and controls.button(f"Read all {topic.count:,}", icon=":material/arrow_forward:", type="tertiary"):
+        ui.show_reviews(topics=[topic.name], sentiments=["negative"])
+    with box:
+        found = data.most_helpful(bad, topic.name, 4)
+        if found.empty:
+            st.info("No longer reviews about this in this period.")
+        ui.quotes(found)
+with right:
     box, _ = ui.card("What else do they mention?", f"Other complaints in the same reviews, {view.now.title}")
     with box:
         others = data.mentioned_with(bad, topic.name)
@@ -79,12 +100,3 @@ with right:
         else:
             others = others.rename(data.TOPIC_LABELS)
             ui.chart(charts.bars(others, "Reviews", number="%.0f"), f"{others.index[0]} comes up most with {name}.")
-
-box, controls = ui.card("What are people saying?", "The reviews other people found most helpful")
-if topic.count and controls.button(f"Read all {topic.count:,}", icon=":material/arrow_forward:", type="tertiary"):
-    ui.show_reviews(topics=[topic.name], sentiments=["negative"])
-with box:
-    found = data.most_helpful(bad, topic.name, 4)
-    if found.empty:
-        st.info("No longer reviews about this in this period.")
-    ui.quotes(found)
