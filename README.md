@@ -5,8 +5,8 @@
 **What <!-- reviews -->284,000<!-- /reviews --> Google Play Store reviews, written since May 2015, say about Indonesia's Vidio app: scraped every day, read by an Indonesian language model from 2023 on, and shown in a live dashboard.**
 
 [![Open the dashboard](https://img.shields.io/badge/open-the%20dashboard-FC0F3A?logo=streamlit&logoColor=white)](https://vidioreviews.streamlit.app/)
-[![Update reviews](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/update-reviews.yml)
-[![Tests](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/tests.yml/badge.svg)](https://github.com/darren7753/vidio_google_play_store_reviews/actions/workflows/tests.yml)
+[![Update reviews](https://github.com/darren7753/Vidio-Google-Play-Reviews/actions/workflows/update-reviews.yml/badge.svg)](https://github.com/darren7753/Vidio-Google-Play-Reviews/actions/workflows/update-reviews.yml)
+[![Tests](https://github.com/darren7753/Vidio-Google-Play-Reviews/actions/workflows/tests.yml/badge.svg)](https://github.com/darren7753/Vidio-Google-Play-Reviews/actions/workflows/tests.yml)
 
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/query-DuckDB-FFF000?logo=duckdb&logoColor=black)
@@ -358,8 +358,8 @@ Some choices behind it:
 You need [uv](https://docs.astral.sh/uv/). The data is already in the repo.
 
 ```bash
-git clone https://github.com/darren7753/vidio_google_play_store_reviews
-cd vidio_google_play_store_reviews
+git clone https://github.com/darren7753/Vidio-Google-Play-Reviews
+cd Vidio-Google-Play-Reviews
 uv run streamlit run streamlit_app.py
 ```
 

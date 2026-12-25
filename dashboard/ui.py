@@ -9,7 +9,7 @@ import streamlit as st
 from dashboard import data
 from vidio_reviews import summaries
 
-REPO = "https://github.com/darren7753/vidio_google_play_store_reviews"
+REPO = "https://github.com/darren7753/Vidio-Google-Play-Reviews"
 # Names and roles as given on the model card.
 CREDIT = (
     "[Gemma2 9B CPT Sahabat-AI v1 Instruct](https://huggingface.co/GoToCompany/gemma2-9b-cpt-sahabatai-v1-instruct), "
